@@ -63,59 +63,68 @@
     <canvas id="simCanvas"></canvas>
 
     <div id="ui-container">
-        <!-- Controls -->
-        <div class="flex flex-col gap-4 flex-1 w-full max-w-2xl">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <!-- Wavelength Slider -->
+        <div class="flex flex-col gap-4 flex-1 w-full max-w-3xl">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
                     <label for="wavelengthSlider" class="text-sm font-semibold flex justify-between mb-1">
-                        <span>Light Wavelength (&lambda;)</span>
-                        <span id="wavelengthValue">400 nm</span>
+                        <span>X-ray Wavelength (&lambda;)</span>
+                        <span id="wavelengthValue">15 pm</span>
                     </label>
-                    <input type="range" id="wavelengthSlider" min="150" max="750" value="400">
+                    <input type="range" id="wavelengthSlider" min="1" max="150" value="15">
                     <div class="flex justify-between text-[10px] text-slate-400 mt-1 px-1">
-                        <span>UV (150nm)</span>
-                        <span>Visible</span>
-                        <span>IR (750nm)</span>
+                        <span>Hard (1pm)</span>
+                        <span>Soft (150pm)</span>
                     </div>
                 </div>
 
-                <!-- Intensity Slider -->
                 <div>
                     <label for="intensitySlider" class="text-sm font-semibold flex justify-between mb-1">
-                        <span>Light Intensity</span>
-                        <span id="intensityValue">50%</span>
+                        <span>Intensity (kV)</span>
+                        <span id="intensityValue">105 kV</span>
                     </label>
-                    <input type="range" id="intensitySlider" min="0" max="100" value="50">
+                    <input type="range" id="intensitySlider" min="20" max="190" value="105">
+                </div>
+
+                <div>
+                    <label for="speedSlider" class="text-sm font-semibold flex justify-between mb-1">
+                        <span>Visual X-ray Speed</span>
+                        <span id="speedValue">1.0x</span>
+                    </label>
+                    <input type="range" id="speedSlider" min="1" max="30" value="10">
+                    <div class="flex justify-between text-[10px] text-slate-400 mt-1 px-1">
+                        <span>0.1x</span>
+                        <span>3.0x</span>
+                    </div>
                 </div>
             </div>
 
-            <!-- Metal Selector -->
             <div class="flex items-center gap-3">
-                <label for="metalSelect" class="text-sm font-semibold">Target Metal:</label>
+                <label for="metalSelect" class="text-sm font-semibold">Target Material:</label>
                 <select id="metalSelect">
-                    <option value="2.28">Sodium (Na) - Φ = 2.28 eV</option>
-                    <option value="4.08">Aluminum (Al) - Φ = 4.08 eV</option>
-                    <option value="4.31">Zinc (Zn) - Φ = 4.31 eV</option>
-                    <option value="4.70">Copper (Cu) - Φ = 4.70 eV</option>
-                    <option value="6.35">Platinum (Pt) - Φ = 6.35 eV</option>
+                    <option value="0">Vacuum</option>
+                    <option value="0.0005">Air/Atmosphere</option>
+                    <option value="0.002">Clouds</option>
+                    <option value="0.01">Wood</option>
+                    <option value="0.05">Clay/Ceramic</option>
+                    <option value="0.08">Glass/Slag</option>
+                    <option value="0.5">Copper (Cu)</option>
+                    <option value="1.5">Lanthanum (La)</option>
                 </select>
             </div>
         </div>
 
-        <!-- Telemetry -->
         <div class="grid grid-cols-2 gap-2 text-xs text-slate-300 w-full lg:w-auto min-w-[300px] mt-4 lg:mt-0">
             <div class="bg-slate-800 p-2 rounded border border-slate-700">
-                <span class="block text-slate-400 mb-1">Photon Energy (E = hc/&lambda;)</span>
-                <span id="photonEnergyDisplay" class="font-mono text-purple-400 text-sm">3.10 eV</span>
+                <span class="block text-slate-400 mb-1">Photon Energy (E)</span>
+                <span id="photonEnergyDisplay" class="font-mono text-purple-400 text-sm">82.67 keV</span>
             </div>
             <div class="bg-slate-800 p-2 rounded border border-slate-700">
-                <span class="block text-slate-400 mb-1">Work Function (&Phi;)</span>
-                <span id="workFunctionDisplay" class="font-mono text-emerald-400 text-sm">2.28 eV</span>
+                <span class="block text-slate-400 mb-1">Attenuation Coef (&mu;)</span>
+                <span id="workFunctionDisplay" class="font-mono text-emerald-400 text-sm">0.0</span>
             </div>
             <div class="bg-slate-800 p-2 rounded border border-slate-700 col-span-2 flex justify-between items-center">
-                <span class="block text-slate-400">Max Kinetic Energy (K_max = E - &Phi;)</span>
-                <span id="kineticEnergyDisplay" class="font-mono text-blue-400 text-sm font-bold">0.82 eV</span>
+                <span class="block text-slate-400">Detector Transmission</span>
+                <span id="kineticEnergyDisplay" class="font-mono text-blue-400 text-sm font-bold">100%</span>
             </div>
         </div>
     </div>
@@ -130,28 +139,34 @@
     const intensitySlider = document.getElementById('intensitySlider');
     const intensityValue = document.getElementById('intensityValue');
     const metalSelect = document.getElementById('metalSelect');
+    const speedSlider = document.getElementById('speedSlider');
+    const speedValue = document.getElementById('speedValue');
     
     const photonEnergyDisplay = document.getElementById('photonEnergyDisplay');
     const workFunctionDisplay = document.getElementById('workFunctionDisplay');
     const kineticEnergyDisplay = document.getElementById('kineticEnergyDisplay');
 
     // Physics Constants
-    const hc = 1240; // eV * nm
+    const hc = 1240000; // eV * pm
 
     // State Variables
     let width, height;
-    let metalSurfaceY;
+    let blockTop, blockBottom, detectorY;
     let wavelength = parseInt(wavelengthSlider.value);
     let intensity = parseInt(intensitySlider.value);
-    let workFunction = parseFloat(metalSelect.value);
+    let attenuationMu = parseFloat(metalSelect.value);
+    let xRaySpeedMultiplier = parseInt(speedSlider.value) / 10;
     
     let photons = [];
     let electrons = [];
     let animationId;
 
+    // Telemetry rolling averages
+    let frameHistory = [];
+    let transmissionRate = 100;
+
     // Derived values
     let photonEnergy = 0;
-    let kineticEnergy = 0;
     let currentColor = '#ffffff';
 
     function resize() {
@@ -160,77 +175,70 @@
         canvas.width = width;
         canvas.height = height;
         
-        // Position metal surface relative to bottom UI
         const uiHeight = document.getElementById('ui-container').offsetHeight;
-        metalSurfaceY = height - uiHeight - 60; 
+        let availableHeight = height - uiHeight;
+        
+        // Define material block boundaries
+        blockTop = availableHeight * 0.25;
+        blockBottom = availableHeight * 0.75;
+        detectorY = availableHeight - 20;
     }
 
     window.addEventListener('resize', resize);
 
-    // Approximate wavelength to RGB conversion
     function wavelengthToColor(wl) {
-        let R, G, B, alpha;
-        
-        if (wl >= 380 && wl < 440) { R = -(wl - 440) / (440 - 380); G = 0.0; B = 1.0; }
-        else if (wl >= 440 && wl < 490) { R = 0.0; G = (wl - 440) / (490 - 440); B = 1.0; }
-        else if (wl >= 490 && wl < 510) { R = 0.0; G = 1.0; B = -(wl - 510) / (510 - 490); }
-        else if (wl >= 510 && wl < 580) { R = (wl - 510) / (580 - 510); G = 1.0; B = 0.0; }
-        else if (wl >= 580 && wl < 645) { R = 1.0; G = -(wl - 645) / (645 - 580); B = 0.0; }
-        else if (wl >= 645 && wl <= 750) { R = 1.0; G = 0.0; B = 0.0; }
-        else { R = 0.0; G = 0.0; B = 0.0; }
+        const ratio = Math.max(0, Math.min(1, wl / 1000));
+        const r = Math.round(255 - ratio * (255 - 138));
+        const g = Math.round(255 - ratio * (255 - 43));
+        const b = Math.round(255 - ratio * (255 - 226));
 
-        // Intensity falloff near vision limits
-        if (wl >= 380 && wl < 420) { alpha = 0.3 + 0.7 * (wl - 380) / (420 - 380); }
-        else if (wl >= 420 && wl < 701) { alpha = 1.0; }
-        else if (wl >= 701 && wl <= 750) { alpha = 0.3 + 0.7 * (750 - wl) / (750 - 700); }
-        else { alpha = 0.0; }
-
-        // Handle UV (Below 380) - render as a dim purple/violet for visualization purposes
-        if (wl < 380) {
-            return `rgba(138, 43, 226, 0.6)`; 
-        }
-
-        R = Math.round(R * 255);
-        G = Math.round(G * 255);
-        B = Math.round(B * 255);
-
-        return `rgba(${R}, ${G}, ${B}, ${alpha})`;
+        return `rgba(${r}, ${g}, ${b}, 0.8)`;
     }
 
     function calculatePhysics() {
         photonEnergy = hc / wavelength;
-        kineticEnergy = photonEnergy - workFunction;
         currentColor = wavelengthToColor(wavelength);
-        updateUI();
+        updateUI(transmissionRate);
     }
 
     class Photon {
         constructor() {
             this.x = Math.random() * width;
             this.y = 0;
-            // Photons move at constant speed 'c', mapped to 8 pixels per frame
-            this.speed = 8; 
+            this.baseSpeed = 8; 
             this.active = true;
             this.phase = Math.random() * Math.PI * 2;
         }
 
         update() {
-            this.y += this.speed;
-            if (this.y >= metalSurfaceY && this.active) {
+            this.y += this.baseSpeed * xRaySpeedMultiplier;
+            
+            // Check attenuation while passing through material block
+            if (this.y > blockTop && this.y < blockBottom && this.active) {
+                if (attenuationMu > 0) {
+                    // Probability of photoelectric absorption scales with λ^3 (lower energy = higher absorption)
+                    const energyFactor = Math.pow(wavelength / 25, 3);
+                    const absorbChance = attenuationMu * energyFactor * 0.005 * xRaySpeedMultiplier;
+                    
+                    if (Math.random() < absorbChance) {
+                        this.active = false;
+                        this.interact();
+                    }
+                }
+            }
+            
+            // Reaches the detector
+            if (this.y >= detectorY && this.active) {
                 this.active = false;
-                this.interact();
+                frameHistory.push({ type: 'detected' });
+                drawDetectorHit(this.x, detectorY);
             }
         }
 
         interact() {
-            // Photoelectric interaction probability
-            // If E > Phi, 100% chance to eject an electron in this idealized model
-            if (kineticEnergy > 0) {
-                electrons.push(new Electron(this.x, metalSurfaceY, kineticEnergy));
-            } else {
-                // Absorbed as heat (visualize small spark)
-                drawAbsorptionSpark(this.x, metalSurfaceY);
-            }
+            const kE = photonEnergy * 0.8; // Electron kinetic energy approximation
+            electrons.push(new Electron(this.x, this.y, kE));
+            drawAbsorptionSpark(this.x, this.y);
         }
 
         draw(ctx) {
@@ -241,14 +249,11 @@
             ctx.shadowBlur = 10;
             ctx.shadowColor = currentColor;
 
-            // Draw a wave packet
             const length = 30;
-            const frequency = 0.3; // Visual wave frequency
+            const frequency = 0.3; 
             
             for (let i = 0; i < length; i++) {
-                // Envelope
                 const env = Math.sin((i / length) * Math.PI);
-                // Oscillation
                 const xOffset = Math.sin(this.phase + this.y * frequency + i) * 10 * env;
                 
                 if (i === 0) ctx.moveTo(this.x + xOffset, this.y - i);
@@ -264,15 +269,11 @@
         constructor(x, y, kE) {
             this.x = x;
             this.y = y;
-            // Velocity is proportional to sqrt(Kinetic Energy)
-            // Scaling factor 3 for visual appeal
-            const v = Math.sqrt(kE) * 3;
+            const v = Math.sqrt(kE) * 0.05 + 1;
             
-            // Random ejection angle between -60 and +60 degrees from vertical
             const angle = (Math.random() - 0.5) * (Math.PI * 2/3);
-            
             this.vx = Math.sin(angle) * v;
-            this.vy = -Math.cos(angle) * v; // Negative because y goes up
+            this.vy = -Math.cos(angle) * v; 
             
             this.active = true;
         }
@@ -280,7 +281,6 @@
         update() {
             this.x += this.vx;
             this.y += this.vy;
-            
             if (this.y < 0 || this.x < 0 || this.x > width) {
                 this.active = false;
             }
@@ -290,12 +290,11 @@
             ctx.save();
             ctx.beginPath();
             ctx.arc(this.x, this.y, 4, 0, Math.PI * 2);
-            ctx.fillStyle = '#60a5fa'; // Blue
+            ctx.fillStyle = '#60a5fa'; 
             ctx.shadowBlur = 15;
             ctx.shadowColor = '#3b82f6';
             ctx.fill();
             
-            // Core highlight
             ctx.beginPath();
             ctx.arc(this.x - 1, this.y - 1, 1.5, 0, Math.PI * 2);
             ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
@@ -309,7 +308,12 @@
         sparks.push({ x, y, life: 1.0 });
     }
 
-    function renderSparks() {
+    let detectorHits = [];
+    function drawDetectorHit(x, y) {
+        detectorHits.push({ x, y, life: 1.0 });
+    }
+
+    function renderEffects() {
         for (let i = sparks.length - 1; i >= 0; i--) {
             let s = sparks[i];
             s.life -= 0.05;
@@ -320,43 +324,72 @@
             ctx.save();
             ctx.beginPath();
             ctx.arc(s.x, s.y, 6 * (1 - s.life), 0, Math.PI * 2);
-            ctx.fillStyle = `rgba(239, 68, 68, ${s.life * 0.5})`; // Fading red glow indicating heat
+            ctx.fillStyle = `rgba(239, 68, 68, ${s.life * 0.5})`; 
             ctx.fill();
+            ctx.restore();
+        }
+
+        for (let i = detectorHits.length - 1; i >= 0; i--) {
+            let h = detectorHits[i];
+            h.life -= 0.1;
+            if (h.life <= 0) {
+                detectorHits.splice(i, 1);
+                continue;
+            }
+            ctx.save();
+            ctx.fillStyle = `rgba(74, 222, 128, ${h.life})`; 
+            ctx.fillRect(h.x - 10, detectorY, 20, 10);
             ctx.restore();
         }
     }
 
-    function drawMetalSurface() {
+    function drawScene() {
         ctx.save();
         
-        // Gradient for metal
-        let gradient = ctx.createLinearGradient(0, metalSurfaceY, 0, height);
-        gradient.addColorStop(0, '#64748b'); // Slate 500
-        gradient.addColorStop(1, '#1e293b'); // Slate 800
+        // Draw Attenuation Block
+        if (attenuationMu > 0) {
+            let gradient = ctx.createLinearGradient(0, blockTop, 0, blockBottom);
+            gradient.addColorStop(0, '#475569'); 
+            gradient.addColorStop(1, '#1e293b'); 
 
-        ctx.fillStyle = gradient;
-        ctx.fillRect(0, metalSurfaceY, width, height - metalSurfaceY);
-
-        // Top highlight
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
-        ctx.fillRect(0, metalSurfaceY, width, 2);
-        
-        // Add "atoms" grid visually representing the lattice
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.3)';
-        const atomSize = 20;
-        for (let y = metalSurfaceY + 10; y < height; y += atomSize) {
-            for (let x = 10; x < width; x += atomSize) {
-                ctx.beginPath();
-                ctx.arc(x, y, 3, 0, Math.PI * 2);
-                ctx.fill();
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, blockTop, width, blockBottom - blockTop);
+            
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+            ctx.fillRect(0, blockTop, width, 2);
+            ctx.fillRect(0, blockBottom, width, 2);
+            
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.3)';
+            const atomSize = 20;
+            for (let y = blockTop + 10; y < blockBottom; y += atomSize) {
+                for (let x = 10; x < width; x += atomSize) {
+                    ctx.beginPath();
+                    ctx.arc(x, y, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                }
             }
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+            ctx.font = '24px sans-serif';
+            ctx.fontWeight = 'bold';
+            ctx.fillText(`Target: ${metalSelect.options[metalSelect.selectedIndex].text}`, 20, blockTop + 40);
+        } else {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+            ctx.font = '24px sans-serif';
+            ctx.fontWeight = 'bold';
+            ctx.fillText(`Target: Vacuum`, 20, blockTop + 40);
         }
 
-        // Display metal name on the block
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
-        ctx.font = '24px sans-serif';
-        ctx.fontWeight = 'bold';
-        ctx.fillText(`Target: ${metalSelect.options[metalSelect.selectedIndex].text.split(' - ')[0]}`, 20, metalSurfaceY + 40);
+        // Draw Detector Array
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, detectorY, width, 20);
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(0, detectorY, width, 20);
+        
+        ctx.fillStyle = '#4ade80';
+        ctx.font = '14px monospace';
+        ctx.fillText(`X-RAY DETECTOR`, 20, detectorY + 14);
 
         ctx.restore();
     }
@@ -364,23 +397,29 @@
     function animate() {
         ctx.clearRect(0, 0, width, height);
 
-        // Draw static elements
-        drawMetalSurface();
-        renderSparks();
+        drawScene();
+        renderEffects();
 
-        // Spawn Photons based on intensity
-        // Intensity 0 = 0 probability. Intensity 100 = spawn 1-2 per frame.
+        frameHistory.push({ type: 'frame' });
+        if (frameHistory.length > 300) {
+            frameHistory.shift();
+        }
+
         if (intensity > 0) {
-            const spawnChance = (intensity / 100) * 1.5; 
-            if (Math.random() < spawnChance) {
+            const normalizedIntensity = (intensity - 20) / 170; 
+            const spawnChance = 0.5 + normalizedIntensity * 2.0; 
+            
+            let spawnedThisFrame = 0;
+            if (Math.random() < spawnChance) spawnedThisFrame++;
+            if (spawnChance > 1 && Math.random() < (spawnChance - 1)) spawnedThisFrame++;
+            if (spawnChance > 2 && Math.random() < (spawnChance - 2)) spawnedThisFrame++;
+
+            for (let i = 0; i < spawnedThisFrame; i++) {
                 photons.push(new Photon());
-            }
-            if (spawnChance > 1 && Math.random() < (spawnChance - 1)) {
-                 photons.push(new Photon());
+                frameHistory.push({ type: 'spawned' });
             }
         }
 
-        // Update and Draw Arrays
         for (let i = photons.length - 1; i >= 0; i--) {
             let p = photons[i];
             p.update();
@@ -401,26 +440,42 @@
             }
         }
 
+        // Calculate running transmission rate
+        let spawned = frameHistory.filter(h => h.type === 'spawned').length;
+        let detected = frameHistory.filter(h => h.type === 'detected').length;
+        if (spawned > 0) {
+            let currentRate = (detected / spawned) * 100;
+            // Smooth the rate visually
+            transmissionRate = transmissionRate * 0.95 + currentRate * 0.05;
+        } else if (frameHistory.filter(h => h.type === 'spawned').length === 0) {
+            transmissionRate = 100; 
+        }
+
+        updateUI(transmissionRate);
+
         animationId = requestAnimationFrame(animate);
     }
 
-    function updateUI() {
-        wavelengthValue.textContent = `${wavelength} nm`;
-        intensityValue.textContent = `${intensity}%`;
+    function updateUI(transRate = 100) {
+        wavelengthValue.textContent = `${wavelength} pm`;
+        intensityValue.textContent = `${intensity} kV`;
         
-        photonEnergyDisplay.textContent = `${photonEnergy.toFixed(2)} eV`;
-        workFunctionDisplay.textContent = `${workFunction.toFixed(2)} eV`;
+        const formatEnergy = (ev) => ev >= 1000 ? `${(ev/1000).toFixed(2)} keV` : `${ev.toFixed(2)} eV`;
+        
+        photonEnergyDisplay.textContent = formatEnergy(photonEnergy);
+        workFunctionDisplay.textContent = attenuationMu === 0 ? `0.0 (Vacuum)` : `μ ≈ ${attenuationMu}`;
 
-        if (kineticEnergy > 0) {
-            kineticEnergyDisplay.textContent = `${kineticEnergy.toFixed(2)} eV`;
-            kineticEnergyDisplay.className = "font-mono text-blue-400 text-sm font-bold";
+        kineticEnergyDisplay.textContent = `${Math.min(100, Math.max(0, transRate)).toFixed(1)}%`;
+        
+        if (transRate > 80) {
+            kineticEnergyDisplay.className = "font-mono text-emerald-400 text-sm font-bold";
+        } else if (transRate > 30) {
+            kineticEnergyDisplay.className = "font-mono text-yellow-400 text-sm font-bold";
         } else {
-            kineticEnergyDisplay.textContent = `0.00 eV (No Emission)`;
             kineticEnergyDisplay.className = "font-mono text-red-400 text-sm font-bold";
         }
     }
 
-    // Event Listeners
     wavelengthSlider.addEventListener('input', (e) => {
         wavelength = parseInt(e.target.value);
         calculatePhysics();
@@ -431,12 +486,16 @@
         calculatePhysics();
     });
 
+    speedSlider.addEventListener('input', (e) => {
+        xRaySpeedMultiplier = parseInt(e.target.value) / 10;
+        speedValue.textContent = `${xRaySpeedMultiplier.toFixed(1)}x`;
+    });
+
     metalSelect.addEventListener('change', (e) => {
-        workFunction = parseFloat(e.target.value);
+        attenuationMu = parseFloat(e.target.value);
         calculatePhysics();
     });
 
-    // Initialization
     resize();
     calculatePhysics();
     animate();
