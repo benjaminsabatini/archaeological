@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Continuous Compton Scattering Simulation</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #0f172a;
+            color: #f8fafc;
+            font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            overflow: hidden;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        #ui-container {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: rgba(15, 23, 42, 0.9);
+            backdrop-filter: blur(10px);
+            border-top: 1px solid #334155;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            box-sizing: border-box;
+            z-index: 10;
+        }
+        @media (min-width: 1024px) {
+            #ui-container {
+                flex-direction: row;
+                justify-content: space-between;
+                align-items: flex-start;
+                padding: 1.5rem 2rem;
+            }
+        }
+        input[type=range] {
+            accent-color: #3b82f6;
+            width: 100%;
+        }
+        select {
+            background-color: #1e293b;
+            color: white;
+            border: 1px solid #475569;
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.25rem;
+            outline: none;
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="simCanvas"></canvas>
+
+    <div id="ui-container">
+        <!-- Controls -->
+        <div class="flex flex-col gap-4 flex-1 w-full max-w-3xl">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- Wavelength Slider -->
+                <div>
+                    <label for="wavelengthSlider" class="text-sm font-semibold flex justify-between mb-1">
+                        <span>Initial Wavelength (&lambda;)</span>
+                        <span id="wavelengthValue">21.0 pm</span>
+                    </label>
+                    <input type="range" id="wavelengthSlider" min="100" max="1000" value="210">
+                    <div class="flex justify-between text-[10px] text-slate-400 mt-1 px-1">
+                        <span>10.0 pm</span>
+                        <span>100.0 pm</span>
+                    </div>
+                    <div class="text-[10px] text-blue-300 mt-1 px-1 text-center">
+                        Tungsten Peaks: K&beta; &approx; 18.5pm, K&alpha; &approx; 21.0pm
+                    </div>
+                </div>
+
+                <!-- Intensity Slider -->
+                <div>
+                    <label for="intensitySlider" class="text-sm font-semibold flex justify-between mb-1">
+                        <span>Beam Intensity (kV)</span>
+                        <span id="intensityValue">105 kV</span>
+                    </label>
+                    <input type="range" id="intensitySlider" min="20" max="190" value="105">
+                    <div class="flex justify-between text-[10px] text-slate-400 mt-1 px-1">
+                        <span>20</span>
+                        <span>190</span>
+                    </div>
+                </div>
+
+                <!-- Target Material Selector -->
+                <div>
+                    <label for="metalSelect" class="text-sm font-semibold mb-1 block">
+                        <span>Target Material</span>
+                    </label>
+                    <select id="metalSelect" class="mt-1">
+                        <option value="0">Vacuum</option>
+                        <option value="1">Air/Atmosphere</option>
+                        <option value="2">Clouds</option>
+                        <option value="10">Wood</option>
+                        <option value="30">Glass/Slag</option>
+                        <option value="35">Clay/Ceramic</option>
+                        <option value="85" selected>Copper (Cu)</option>
+                        <option value="60">Lanthanum (La)</option>
+                    </select>
+                </div>
+                
+                <!-- X-ray Speed Slider -->
+                <div>
+                    <label for="speedSlider" class="text-sm font-semibold flex justify-between mb-1">
+                        <span>Visual Speed</span>
+                        <span id="speedValue">1.0x</span>
+                    </label>
+                    <input type="range" id="speedSlider" min="1" max="30" value="10">
+                    <div class="flex justify-between text-[10px] text-slate-400 mt-1 px-1">
+                        <span>0.1x</span>
+                        <span>3.0x</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Telemetry -->
+        <div class="grid grid-cols-2 gap-2 text-xs text-slate-300 w-full lg:w-auto min-w-[300px] mt-4 lg:mt-0">
+            <div class="bg-slate-800 p-2 rounded border border-slate-700">
+                <span class="block text-slate-400 mb-1">Incident Energy (E)</span>
+                <span id="photonEnergyDisplay" class="font-mono text-purple-400 text-sm">620.0 keV</span>
+            </div>
+            <div class="bg-slate-800 p-2 rounded border border-slate-700">
+                <span class="block text-slate-400 mb-1">Scattering Rate</span>
+                <span id="scatterRateDisplay" class="font-mono text-emerald-400 text-sm">0%</span>
+            </div>
+            <div class="bg-slate-800 p-2 rounded border border-slate-700 col-span-2 flex justify-between items-center">
+                <span class="block text-slate-400">Avg Scattered Energy Loss</span>
+                <span id="energyLossDisplay" class="font-mono text-yellow-400 text-sm font-bold">0.0 keV</span>
+            </div>
+        </div>
+    </div>
+
+<script>
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    // UI Elements
+    const wavelengthSlider = document.getElementById('wavelengthSlider');
+    const wavelengthValue = document.getElementById('wavelengthValue');
+    const intensitySlider = document.getElementById('intensitySlider');
+    const intensityValue = document.getElementById('intensityValue');
+    const metalSelect = document.getElementById('metalSelect');
+    const speedSlider = document.getElementById('speedSlider');
+    const speedValue = document.getElementById('speedValue');
+    
+    const photonEnergyDisplay = document.getElementById('photonEnergyDisplay');
+    const scatterRateDisplay = document.getElementById('scatterRateDisplay');
+    const energyLossDisplay = document.getElementById('energyLossDisplay');
+
+    // Physics Constants
+    const hc = 1240000; // eV * pm
+    const lambdaC = 2.426; // Compton wavelength of an electron in pm
+
+    // State Variables
+    let width, height;
+    let blockTop, blockBottom, blockLeft, blockRight;
+    let initialWavelength = parseInt(wavelengthSlider.value) / 10; // 10.0 to 100.0 pm
+    let intensity = parseInt(intensitySlider.value);
+    let targetDensity = parseInt(metalSelect.value);
+    let xRaySpeedMultiplier = parseInt(speedSlider.value) / 10;
+    
+    let photons = [];
+    let electrons = [];
+    let animationId;
+
+    // Telemetry
+    let frameHistory = [];
+    let rollingScatterRate = 0;
+    let rollingEnergyLoss = 0;
+
+    let initialPhotonEnergy = 0;
+
+    function resize() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = width;
+        canvas.height = height;
+        
+        const uiHeight = document.getElementById('ui-container').offsetHeight;
+        let availableHeight = height - uiHeight;
+        
+        // Define material block boundaries
+        blockTop = availableHeight * 0.25;
+        blockBottom = availableHeight * 0.75;
+        blockLeft = width * 0.1;
+        blockRight = width * 0.9;
+    }
+
+    window.addEventListener('resize', resize);
+
+    // Map 10pm (~124 keV) to Purple, 100pm (~12.4 keV) to Red
+    function wavelengthToColor(wl) {
+        const minWl = 10.0;
+        const maxWl = 100.0; 
+        const ratio = Math.max(0, Math.min(1, (wl - minWl) / (maxWl - minWl)));
+        
+        const hue = 280 - (ratio * 280); // 280 is purple, 0 is red
+        return `hsla(${hue}, 100%, 65%, 0.9)`;
+    }
+
+    function calculatePhysics() {
+        initialPhotonEnergy = hc / initialWavelength;
+        updateUI(rollingScatterRate, rollingEnergyLoss);
+    }
+
+    class Photon {
+        constructor() {
+            // Spawn uniformly across the top width of the block
+            this.x = blockLeft + Math.random() * (blockRight - blockLeft);
+            this.y = -20;
+            this.baseSpeed = 8;
+            
+            // Initial velocity vector straight down
+            this.vx = 0;
+            this.vy = this.baseSpeed;
+            
+            this.wavelength = initialWavelength;
+            this.color = wavelengthToColor(this.wavelength);
+            this.active = true;
+            this.hasScattered = false;
+            this.phase = Math.random() * Math.PI * 2;
+        }
+
+        update() {
+            this.x += this.vx * xRaySpeedMultiplier;
+            this.y += this.vy * xRaySpeedMultiplier;
+            
+            // Interaction within the block
+            if (this.y > blockTop && this.y < blockBottom && this.x > blockLeft && this.x < blockRight && this.active && !this.hasScattered) {
+                // Scatter probability scales with target density
+                const scatterChance = targetDensity * 0.0002;
+                
+                if (Math.random() < scatterChance) {
+                    this.scatter();
+                }
+            }
+            
+            // Remove if out of bounds
+            if (this.y > height + 50 || this.x < -50 || this.x > width + 50 || this.y < -50) {
+                this.active = false;
+            }
+        }
+
+        scatter() {
+            this.hasScattered = true;
+            frameHistory.push({ type: 'scattered' });
+
+            // Random scattering angle theta (-pi to pi)
+            // Weighting toward forward scattering can be complex; we use uniform distribution for simplicity
+            const theta = (Math.random() * 2 - 1) * Math.PI;
+            
+            // Compton Shift: λ' = λ + λ_C * (1 - cos(θ))
+            const lambdaPrime = this.wavelength + lambdaC * (1 - Math.cos(theta));
+            
+            // Energies
+            const eInitial = hc / this.wavelength;
+            const eFinal = hc / lambdaPrime;
+            const eKinetic = eInitial - eFinal;
+            
+            frameHistory.push({ type: 'energyLoss', loss: eKinetic });
+
+            // Update photon velocity vector
+            // Original direction is (0, 1) downwards.
+            // New direction is rotated by theta
+            this.vx = this.baseSpeed * Math.sin(theta);
+            this.vy = this.baseSpeed * Math.cos(theta);
+            
+            // Conservation of Momentum for Electron Recoil
+            // p_initial_x = 0
+            // p_initial_y = h/lambda
+            // p_final_x = (h/lambdaPrime) * sin(theta)
+            // p_final_y = (h/lambdaPrime) * cos(theta)
+            const p_ex = -(hc / lambdaPrime) * Math.sin(theta);
+            const p_ey = (hc / this.wavelength) - (hc / lambdaPrime) * Math.cos(theta);
+            
+            const electronAngle = Math.atan2(p_ey, p_ex);
+
+            // Apply new state
+            this.wavelength = lambdaPrime;
+            this.color = wavelengthToColor(this.wavelength);
+
+            // Eject recoil electron
+            electrons.push(new Electron(this.x, this.y, eKinetic, electronAngle));
+            drawScatterFlash(this.x, this.y);
+        }
+
+        draw(ctx) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.strokeStyle = this.color;
+            ctx.lineWidth = 2;
+            ctx.shadowBlur = 8;
+            ctx.shadowColor = this.color;
+
+            const length = 20;
+            const frequency = 0.4;
+            
+            // Calculate orientation angle based on velocity
+            const angle = Math.atan2(this.vy, this.vx);
+            
+            ctx.translate(this.x, this.y);
+            ctx.rotate(angle);
+
+            for (let i = -length/2; i < length/2; i++) {
+                const env = Math.exp(-(i * i) / (length * length * 0.1));
+                const yOffset = Math.sin(this.phase + i * frequency) * 8 * env;
+                
+                if (i === -length/2) ctx.moveTo(i, yOffset);
+                else ctx.lineTo(i, yOffset);
+            }
+            
+            ctx.stroke();
+            
+            // Photon core
+            ctx.beginPath();
+            ctx.arc(0, 0, 2, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+            
+            ctx.restore();
+            
+            // Advance phase for oscillation
+            this.phase -= 0.5 * xRaySpeedMultiplier;
+        }
+    }
+
+    class Electron {
+        constructor(x, y, kE, angleRad) {
+            this.x = x;
+            this.y = y;
+            
+            // Visual velocity scaled by sqrt of Kinetic Energy
+            const v = Math.sqrt(kE / 1000) * 2 + 1;
+            
+            this.vx = Math.cos(angleRad) * v;
+            this.vy = Math.sin(angleRad) * v;
+            
+            this.active = true;
+            this.life = 1.0;
+        }
+
+        update() {
+            this.x += this.vx * xRaySpeedMultiplier;
+            this.y += this.vy * xRaySpeedMultiplier;
+            this.life -= 0.015 * xRaySpeedMultiplier;
+            
+            if (this.life <= 0 || this.y < 0 || this.x < 0 || this.x > width || this.y > height) {
+                this.active = false;
+            }
+        }
+
+        draw(ctx) {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, this.life);
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, 4, 0, Math.PI * 2);
+            ctx.fillStyle = '#60a5fa'; 
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = '#3b82f6';
+            ctx.fill();
+            
+            ctx.beginPath();
+            ctx.arc(this.x - 1, this.y - 1, 1.5, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            ctx.fill();
+            ctx.restore();
+        }
+    }
+
+    let flashes = [];
+    function drawScatterFlash(x, y) {
+        flashes.push({ x, y, radius: 2, life: 1.0 });
+    }
+
+    function renderEffects() {
+        for (let i = flashes.length - 1; i >= 0; i--) {
+            let f = flashes[i];
+            f.life -= 0.1 * xRaySpeedMultiplier;
+            f.radius += 1.5 * xRaySpeedMultiplier;
+            if (f.life <= 0) {
+                flashes.splice(i, 1);
+                continue;
+            }
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
+            ctx.strokeStyle = `rgba(255, 255, 255, ${f.life})`;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.restore();
+        }
+    }
+
+    function drawScene() {
+        ctx.save();
+        
+        // Draw Target Block
+        if (targetDensity > 0) {
+            let gradient = ctx.createLinearGradient(0, blockTop, 0, blockBottom);
+            const intensityRgb = Math.min(60, targetDensity * 2);
+            gradient.addColorStop(0, `rgb(${intensityRgb}, ${intensityRgb + 10}, ${intensityRgb + 25})`); 
+            gradient.addColorStop(1, '#0f172a'); 
+
+            ctx.fillStyle = gradient;
+            ctx.fillRect(blockLeft, blockTop, blockRight - blockLeft, blockBottom - blockTop);
+            
+            // Borders
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+            ctx.fillRect(blockLeft, blockTop, blockRight - blockLeft, 1);
+            ctx.fillRect(blockLeft, blockBottom, blockRight - blockLeft, 1);
+            ctx.fillRect(blockLeft, blockTop, 1, blockBottom - blockTop);
+            ctx.fillRect(blockRight, blockTop, 1, blockBottom - blockTop);
+            
+            // Atomic Lattice Background
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+            const atomSize = Math.max(15, 50 - targetDensity * 0.4); // Denser = closer dots
+            for (let y = blockTop + 10; y < blockBottom; y += atomSize) {
+                for (let x = blockLeft + 10; x < blockRight; x += atomSize) {
+                    ctx.beginPath();
+                    ctx.arc(x, y, 2, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+            ctx.font = '18px sans-serif';
+            ctx.fontWeight = 'bold';
+            ctx.fillText(`Target: ${metalSelect.options[metalSelect.selectedIndex].text}`, blockLeft + 20, blockTop + 30);
+        } else {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+            ctx.font = '18px sans-serif';
+            ctx.fontWeight = 'bold';
+            ctx.fillText(`Target: Vacuum`, blockLeft + 20, blockTop + 30);
+        }
+
+        ctx.restore();
+    }
+
+    function animate() {
+        ctx.clearRect(0, 0, width, height);
+
+        drawScene();
+        renderEffects();
+
+        // Track frame data for averages
+        frameHistory.push({ type: 'frame' });
+        // Keep history window to ~2 seconds (120 frames at 60fps)
+        if (frameHistory.length > 200) {
+            frameHistory.shift();
+        }
+
+        // Spawning logic based on intensity
+        const normalizedIntensity = (intensity - 20) / 170; 
+        const spawnChance = 0.5 + normalizedIntensity * 2.5; 
+        let spawnedThisFrame = 0;
+        if (Math.random() < spawnChance) spawnedThisFrame++;
+        if (spawnChance > 1 && Math.random() < (spawnChance - 1)) spawnedThisFrame++;
+        if (spawnChance > 2 && Math.random() < (spawnChance - 2)) spawnedThisFrame++;
+
+        for (let i = 0; i < spawnedThisFrame; i++) {
+            photons.push(new Photon());
+            frameHistory.push({ type: 'spawned' });
+        }
+
+        // Entity Updates
+        for (let i = photons.length - 1; i >= 0; i--) {
+            let p = photons[i];
+            p.update();
+            if (p.active) {
+                p.draw(ctx);
+            } else {
+                photons.splice(i, 1);
+            }
+        }
+
+        for (let i = electrons.length - 1; i >= 0; i--) {
+            let e = electrons[i];
+            e.update();
+            if (e.active) {
+                e.draw(ctx);
+            } else {
+                electrons.splice(i, 1);
+            }
+        }
+
+        // Calculate telemetry
+        let spawnedCount = frameHistory.filter(h => h.type === 'spawned').length;
+        let scatteredCount = frameHistory.filter(h => h.type === 'scattered').length;
+        let energyLossEvents = frameHistory.filter(h => h.type === 'energyLoss');
+        
+        if (spawnedCount > 0) {
+            let currentRate = (scatteredCount / spawnedCount) * 100;
+            rollingScatterRate = rollingScatterRate * 0.95 + currentRate * 0.05;
+        }
+
+        if (energyLossEvents.length > 0) {
+            let totalLoss = energyLossEvents.reduce((sum, h) => sum + h.loss, 0);
+            let currentAvgLoss = totalLoss / energyLossEvents.length;
+            rollingEnergyLoss = rollingEnergyLoss * 0.95 + currentAvgLoss * 0.05;
+        } else {
+            rollingEnergyLoss = rollingEnergyLoss * 0.95; // Decay to 0 if no scattering
+        }
+
+        updateUI(rollingScatterRate, rollingEnergyLoss);
+
+        animationId = requestAnimationFrame(animate);
+    }
+
+    function updateUI(scatterRate, avgLoss) {
+        wavelengthValue.textContent = `${initialWavelength.toFixed(1)} pm`;
+        
+        intensityValue.textContent = `${intensity} kV`;
+        
+        photonEnergyDisplay.textContent = `${(initialPhotonEnergy / 1000).toFixed(1)} keV`;
+        
+        scatterRateDisplay.textContent = `${Math.min(100, scatterRate).toFixed(1)}%`;
+        energyLossDisplay.textContent = `${(avgLoss / 1000).toFixed(1)} keV`;
+    }
+
+    // Event Listeners
+    wavelengthSlider.addEventListener('input', (e) => {
+        initialWavelength = parseInt(e.target.value) / 10;
+        calculatePhysics();
+    });
+
+    intensitySlider.addEventListener('input', (e) => {
+        intensity = parseInt(e.target.value);
+    });
+
+    metalSelect.addEventListener('change', (e) => {
+        targetDensity = parseInt(e.target.value);
+    });
+
+    speedSlider.addEventListener('input', (e) => {
+        xRaySpeedMultiplier = parseInt(e.target.value) / 10;
+        speedValue.textContent = `${xRaySpeedMultiplier.toFixed(1)}x`;
+    });
+
+    resize();
+    calculatePhysics();
+    animate();
+
+</script>
+</body>
+</html>
