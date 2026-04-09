@@ -67,16 +67,16 @@
         <!-- Controls -->
         <div class="flex flex-col gap-4 flex-1 w-full max-w-3xl">
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                <!-- Wavelength Slider -->
+                <!-- Energy Slider -->
                 <div>
-                    <label for="wavelengthSlider" class="text-sm font-semibold flex justify-between mb-1">
-                        <span>X-ray Wavelength (&lambda;)</span>
-                        <span id="wavelengthValue">15 pm</span>
+                    <label for="energySlider" class="text-sm font-semibold flex justify-between mb-1">
+                        <span>Incident Energy (E)</span>
+                        <span id="energyValue">83.0 keV</span>
                     </label>
-                    <input type="range" id="wavelengthSlider" min="1" max="150" value="15">
+                    <input type="range" id="energySlider" min="8" max="150" value="83">
                     <div class="flex justify-between text-[10px] text-slate-400 mt-1 px-1">
-                        <span>Hard (1pm)</span>
-                        <span>Soft (150pm)</span>
+                        <span>Soft (8 keV)</span>
+                        <span>Hard (150 keV)</span>
                     </div>
                 </div>
 
@@ -143,8 +143,8 @@
     const ctx = canvas.getContext('2d');
     
     // UI Elements
-    const wavelengthSlider = document.getElementById('wavelengthSlider');
-    const wavelengthValue = document.getElementById('wavelengthValue');
+    const energySlider = document.getElementById('energySlider');
+    const energyValue = document.getElementById('energyValue');
     const intensitySlider = document.getElementById('intensitySlider');
     const intensityValue = document.getElementById('intensityValue');
     const metalSelect = document.getElementById('metalSelect');
@@ -161,7 +161,8 @@
     // State Variables
     let width, height;
     let blockTop, blockBottom, detectorY;
-    let wavelength = parseInt(wavelengthSlider.value);
+    let incidentEnergyKev = parseInt(energySlider.value);
+    let wavelength = hc / (incidentEnergyKev * 1000);
     let intensity = parseInt(intensitySlider.value);
     let attenuationMu = parseFloat(metalSelect.value);
     let xRaySpeedMultiplier = parseInt(speedSlider.value) / 10;
@@ -205,7 +206,8 @@
     }
 
     function calculatePhysics() {
-        photonEnergy = hc / wavelength;
+        wavelength = hc / (incidentEnergyKev * 1000);
+        photonEnergy = incidentEnergyKev * 1000;
         currentColor = wavelengthToColor(wavelength);
         updateUI(transmissionRate);
     }
@@ -485,7 +487,7 @@
     }
 
     function updateUI(transRate = 100) {
-        wavelengthValue.textContent = `${wavelength} pm`;
+        energyValue.textContent = `${incidentEnergyKev.toFixed(1)} keV`;
         intensityValue.textContent = `${intensity} kV`;
         
         const formatEnergy = (ev) => ev >= 1000 ? `${(ev/1000).toFixed(2)} keV` : `${ev.toFixed(2)} eV`;
@@ -504,8 +506,8 @@
         }
     }
 
-    wavelengthSlider.addEventListener('input', (e) => {
-        wavelength = parseInt(e.target.value);
+    energySlider.addEventListener('input', (e) => {
+        incidentEnergyKev = parseInt(e.target.value);
         calculatePhysics();
     });
 
