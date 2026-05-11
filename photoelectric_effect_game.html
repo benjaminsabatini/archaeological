@@ -12,11 +12,24 @@
             padding: 0;
             width: 100%;
             height: 100%;
-            background-color: #050510;
+            background-color: #000;
             color: #f8fafc;
             font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
             overflow: hidden;
             user-select: none;
+            touch-action: none;
+        }
+
+        #gameWrapper {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 1000px;
+            height: 1200px;
+            transform-origin: center center;
+            background-color: #050510;
+            overflow: hidden;
+            box-shadow: 0 0 50px rgba(6, 182, 212, 0.2);
         }
 
         canvas {
@@ -56,12 +69,14 @@
 
 <body>
 
+<div id="gameWrapper">
+
     <div id="overlay">
         <h1 id="overlayTitle" class="text-6xl font-bold mb-4 text-white drop-shadow-lg text-center">Photoelectric Pinball</h1>
         <div id="overlaySubtitle" class="text-lg text-slate-300 mb-8 max-w-xl text-center space-y-4">
             <p><strong>Arcade Physics Rules:</strong></p>
             <ul class="text-left list-disc pl-6 space-y-2">
-                <li>Use <strong>Left/Right Arrows</strong> or <strong>A/D</strong> to control the flippers.</li>
+                <li>Use <strong>Left/Right Arrows</strong> or <strong>Tap Screen Halves</strong> to control flippers.</li>
                 <li>Use <strong>Keys 2-8</strong> to change the energy of your incoming X-ray photons.</li>
                 <li>Watch out for the rotating Magenta Spinners!</li>
                 <li>Hard X-rays (Purple) are worth massive score multipliers but bounce wildly!</li>
@@ -124,11 +139,23 @@
         <div id="gpaValue" class="text-4xl font-bold text-emerald-400 font-mono">0.0</div>
     </div>
 
+</div> <!-- End Game Wrapper -->
+
     <script>
         const canvas = document.getElementById('simCanvas');
         const ctx = canvas.getContext('2d');
 
+        // Fixed Logical Resolution
+        const LOGICAL_WIDTH = 1000;
+        const LOGICAL_HEIGHT = 1200;
+        let width = LOGICAL_WIDTH;
+        let height = LOGICAL_HEIGHT;
+
+        canvas.width = LOGICAL_WIDTH;
+        canvas.height = LOGICAL_HEIGHT;
+
         // UI
+        const wrapper = document.getElementById('gameWrapper');
         const scoreValue = document.getElementById('scoreValue');
         const healthValue = document.getElementById('healthValue');
         const healthBar = document.getElementById('healthBar');
@@ -182,7 +209,6 @@
         ];
 
         // Game State
-        let width, height;
         let score = 0;
         let health = 100;
         let gameState = 'START';
@@ -319,10 +345,8 @@
         }
 
         function resize() {
-            width = window.innerWidth;
-            height = window.innerHeight;
-            canvas.width = width;
-            canvas.height = height;
+            let scale = Math.min(window.innerWidth / LOGICAL_WIDTH, window.innerHeight / LOGICAL_HEIGHT);
+            wrapper.style.transform = `translate(-50%, -50%) scale(${scale})`;
             
             if (gameState === 'START') initLevel();
         }
@@ -417,6 +441,7 @@
 
         window.addEventListener('resize', resize);
 
+        // Keyboard Controls
         window.addEventListener('keydown', (e) => {
             if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') flipperLeft.active = true;
             if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') flipperRight.active = true;
@@ -430,6 +455,31 @@
         window.addEventListener('keyup', (e) => {
             if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') flipperLeft.active = false;
             if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') flipperRight.active = false;
+        });
+
+        // Touch Controls
+        window.addEventListener('touchstart', (e) => {
+            for (let i = 0; i < e.touches.length; i++) {
+                let touch = e.touches[i];
+                if (touch.clientX < window.innerWidth / 2) {
+                    flipperLeft.active = true;
+                } else {
+                    flipperRight.active = true;
+                }
+            }
+        });
+
+        window.addEventListener('touchend', (e) => {
+            flipperLeft.active = false;
+            flipperRight.active = false;
+            for (let i = 0; i < e.touches.length; i++) {
+                let touch = e.touches[i];
+                if (touch.clientX < window.innerWidth / 2) {
+                    flipperLeft.active = true;
+                } else {
+                    flipperRight.active = true;
+                }
+            }
         });
 
         function spawnBall() {
