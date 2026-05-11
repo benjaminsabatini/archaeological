@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Photoelectric Pinball</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
@@ -53,6 +53,10 @@
             pointer-events: none;
         }
 
+        #materialGrid {
+            pointer-events: auto;
+        }
+
         #overlay {
             position: absolute;
             top: 0; left: 0; width: 100%; height: 100%;
@@ -77,7 +81,7 @@
             <p><strong>Arcade Physics Rules:</strong></p>
             <ul class="text-left list-disc pl-6 space-y-2">
                 <li>Use <strong>Left/Right Arrows</strong> or <strong>Tap Screen Halves</strong> to control flippers.</li>
-                <li>Use <strong>Keys 2-8</strong> to change the energy of your incoming X-ray photons.</li>
+                <li>Use <strong>Keys 2-8</strong> or <strong>Tap the Top Icons</strong> to change the energy of your incoming X-ray photons.</li>
                 <li>Watch out for the rotating Magenta Spinners!</li>
                 <li>Hard X-rays (Purple) are worth massive score multipliers but bounce wildly!</li>
                 <li>Don't let the photons fall down the drain!</li>
@@ -117,7 +121,7 @@
         <!-- Photon Energy Selector -->
         <div class="col-span-1 md:col-span-3">
             <label class="text-sm font-semibold mb-2 block text-blue-300 uppercase tracking-wider text-right">
-                <span>Next Photon Energy (Press 1-8)</span>
+                <span>Photon Energy (Press 2-8 or Tap)</span>
             </label>
             <div id="materialGrid" class="flex gap-2 justify-end">
                 <!-- Populated by JS -->
@@ -419,9 +423,21 @@
                 let borderClass = isSelected ? 'border-white ring-2 ring-white/50' : 'border-slate-700 opacity-60';
                 
                 const btn = document.createElement('div');
-                btn.className = `flex flex-col items-center justify-center p-2 w-12 h-12 rounded-lg border transition-all ${borderClass}`;
+                btn.className = `flex flex-col items-center justify-center p-2 w-12 h-12 rounded-lg border transition-all cursor-pointer ${borderClass}`;
                 btn.style.backgroundColor = bgColor;
-                btn.innerHTML = `<span class="font-mono font-bold text-sm" style="color: ${color}">[${mat.key}]</span>`;
+                btn.innerHTML = `<span class="font-mono font-bold text-sm pointer-events-none" style="color: ${color}">[${mat.key}]</span>`;
+                
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    activeEnergyIndex = index;
+                    initUI();
+                });
+                btn.addEventListener('touchstart', (e) => {
+                    e.stopPropagation();
+                    activeEnergyIndex = index;
+                    initUI();
+                });
+
                 materialGrid.appendChild(btn);
             });
             updateLeaderboardUI();
@@ -459,6 +475,7 @@
 
         // Touch Controls
         window.addEventListener('touchstart', (e) => {
+            if (e.target.closest('#ui-container') || e.target.closest('#overlay')) return;
             for (let i = 0; i < e.touches.length; i++) {
                 let touch = e.touches[i];
                 if (touch.clientX < window.innerWidth / 2) {
@@ -470,6 +487,7 @@
         });
 
         window.addEventListener('touchend', (e) => {
+            if (e.target.closest('#ui-container') || e.target.closest('#overlay')) return;
             flipperLeft.active = false;
             flipperRight.active = false;
             for (let i = 0; i < e.touches.length; i++) {
@@ -1081,8 +1099,17 @@
             }
         }
 
+        function enterFullscreen() {
+            let elem = document.documentElement;
+            if (elem.requestFullscreen) {
+                elem.requestFullscreen().catch(err => console.log(err));
+            } else if (elem.webkitRequestFullscreen) {
+                elem.webkitRequestFullscreen().catch(err => console.log(err));
+            }
+        }
+
         startBtn.addEventListener('click', () => {
-            document.body.style.cursor = 'none';
+            enterFullscreen();
             startGame();
         });
 
