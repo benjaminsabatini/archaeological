@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Photoelectric Pinball</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #050510;
+            color: #f8fafc;
+            font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            transition: background-color 0.1s;
+        }
+
+        #ui-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            background: linear-gradient(to bottom, rgba(15, 23, 42, 0.9) 0%, rgba(15, 23, 42, 0) 100%);
+            padding: 1.5rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        #overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.85);
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+            z-index: 50; backdrop-filter: blur(5px);
+            pointer-events: auto;
+        }
+        
+        .hidden { display: none !important; }
+    </style>
+</head>
+
+<body>
+
+    <div id="overlay">
+        <h1 id="overlayTitle" class="text-6xl font-bold mb-4 text-white drop-shadow-lg text-center">Photoelectric Pinball</h1>
+        <div id="overlaySubtitle" class="text-lg text-slate-300 mb-8 max-w-xl text-center space-y-4">
+            <p><strong>Arcade Physics Rules:</strong></p>
+            <ul class="text-left list-disc pl-6 space-y-2">
+                <li>Use <strong>Left/Right Arrows</strong> or <strong>A/D</strong> to control the flippers.</li>
+                <li>Use <strong>Keys 2-8</strong> to change the energy of your incoming X-ray photons.</li>
+                <li>Watch out for the rotating Magenta Spinners!</li>
+                <li>Hard X-rays (Purple) are worth massive score multipliers but bounce wildly!</li>
+                <li>Don't let the photons fall down the drain!</li>
+            </ul>
+        </div>
+        <div id="finalScore" class="hidden text-4xl font-bold text-yellow-400 mb-6 bg-slate-800 px-8 py-4 rounded-lg border border-yellow-500/30 shadow-[0_0_20px_rgba(250,204,21,0.3)] text-center">Final Score: 0</div>
+        
+        <div id="initialsForm" class="hidden flex-col items-center mb-6">
+            <p class="text-cyan-400 font-bold mb-2">New High Score!</p>
+            <div class="flex gap-2">
+                <input type="text" id="initialsInput" maxlength="3" class="bg-slate-900 border-2 border-cyan-500 rounded text-white text-2xl font-mono text-center w-24 p-2 uppercase focus:outline-none focus:border-cyan-300" placeholder="AAA">
+                <button id="submitScoreBtn" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-2 px-4 rounded transition-colors">Submit</button>
+            </div>
+        </div>
+
+        <button id="startBtn" class="bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 px-10 rounded-lg text-2xl transition-colors shadow-lg shadow-blue-500/30 ring-4 ring-blue-500/50">Pull Plunger!</button>
+    </div>
+
+    <canvas id="simCanvas"></canvas>
+
+    <div id="ui-container">
+        <!-- Game Stats -->
+        <div class="flex flex-col bg-slate-800/80 p-4 rounded-xl border border-slate-700 shadow-inner min-w-[250px]">
+            <div class="flex justify-between items-end mb-2">
+                <span class="text-sm font-semibold text-slate-400 uppercase tracking-wider">Score</span>
+                <span id="scoreValue" class="text-3xl font-bold text-yellow-400 font-mono">0</span>
+            </div>
+            <div class="w-full bg-slate-900 rounded-full h-2 mb-1 border border-slate-700 overflow-hidden">
+                <div id="healthBar" class="bg-emerald-500 h-2 rounded-full transition-all duration-200" style="width: 100%"></div>
+            </div>
+            <div class="flex justify-between items-center text-xs mt-1">
+                <span class="font-semibold text-slate-400 uppercase tracking-wider">Detector Integrity</span>
+                <span id="healthValue" class="text-emerald-400 font-bold">100%</span>
+            </div>
+        </div>
+        
+        <!-- Photon Energy Selector -->
+        <div class="col-span-1 md:col-span-3">
+            <label class="text-sm font-semibold mb-2 block text-blue-300 uppercase tracking-wider text-right">
+                <span>Next Photon Energy (Press 1-8)</span>
+            </label>
+            <div id="materialGrid" class="flex gap-2 justify-end">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Leaderboard -->
+    <div id="leaderboardContainer" class="absolute bottom-6 left-6 bg-slate-800/80 p-4 rounded-xl border border-slate-700 shadow-inner w-32 pointer-events-none z-10">
+        <h2 class="text-xl font-bold text-cyan-400 mb-2 border-b border-cyan-500/30 pb-1">Top Scores</h2>
+        <ol id="leaderboardList" class="list-decimal list-inside text-slate-300 font-mono text-sm space-y-1">
+            <!-- Populated by JS -->
+        </ol>
+    </div>
+
+    <!-- GPA Scale -->
+    <div id="gpaContainer" class="absolute bottom-6 right-6 bg-slate-800/80 p-4 rounded-xl border border-slate-700 shadow-inner w-48 text-center pointer-events-none z-10">
+        <h2 class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Current Grade</h2>
+        <div id="gpaValue" class="text-4xl font-bold text-emerald-400 font-mono">0.0</div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // UI
+        const scoreValue = document.getElementById('scoreValue');
+        const healthValue = document.getElementById('healthValue');
+        const healthBar = document.getElementById('healthBar');
+        const overlay = document.getElementById('overlay');
+        const startBtn = document.getElementById('startBtn');
+        const materialGrid = document.getElementById('materialGrid');
+        
+        const leaderboardList = document.getElementById('leaderboardList');
+        const gpaValue = document.getElementById('gpaValue');
+        const initialsForm = document.getElementById('initialsForm');
+        const initialsInput = document.getElementById('initialsInput');
+        const submitScoreBtn = document.getElementById('submitScoreBtn');
+
+        let highscores = JSON.parse(localStorage.getItem('photoelectric_highscores')) || [];
+
+        const bgImage = new Image();
+        bgImage.src = 'circuitboard.png';
+
+        const materials = [
+            { key: '1', name: 'Vacuum', mu: 0, idealE: 0 },
+            { key: '2', name: 'Air', mu: 0.0005, idealE: 10 },
+            { key: '3', name: 'Clouds', mu: 0.002, idealE: 30 },
+            { key: '4', name: 'Wood', mu: 0.01, idealE: 55 },
+            { key: '5', name: 'Clay', mu: 0.05, idealE: 80 },
+            { key: '6', name: 'Glass', mu: 0.08, idealE: 105 },
+            { key: '7', name: 'Copper', mu: 0.5, idealE: 130 },
+            { key: '8', name: 'Lanthanum', mu: 1.5, idealE: 150 }
+        ];
+
+        const invaderMasks = [
+            [
+                "  0000000  ",
+                " 000000000 ",
+                "00000000000",
+                "00 00000 00",
+                "00000000000",
+                "  00   00  ",
+                " 00     00 ",
+                "00       00"
+            ],
+            [
+                "   00000   ",
+                "  0000000  ",
+                " 000000000 ",
+                " 00 000 00 ",
+                " 000000000 ",
+                "   0   0   ",
+                "  00   00  ",
+                " 00     00 "
+            ]
+        ];
+
+        // Game State
+        let width, height;
+        let score = 0;
+        let health = 100;
+        let gameState = 'START';
+        let lastTime = performance.now();
+        let activeEnergyIndex = 5; // Default Glass
+        
+        let balls = []; // Photons
+        let bumpers = []; 
+        let deflectors = [];
+        let particles = [];
+        let electrons = [];
+        let floatingTexts = [];
+
+        // Flipper State
+        let flipperLeft = { active: false, angle: 0 };
+        let flipperRight = { active: false, angle: 0 };
+
+        // Constants
+        const GRAVITY = 800;
+        const SPAWN_INTERVAL = 1.5;
+        let timeSinceSpawn = 0;
+
+        // Audio
+        let audioCtx;
+        let lastNoteTime = 0;
+        let lastBounceTime = 0;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function energyToFrequency(energyKev) {
+            const scale = [261.63, 293.66, 329.63, 349.23, 392.00, 440.00, 493.88, 523.25];
+            const minE = 8.0;
+            const maxE = 150.0;
+            const ratio = Math.max(0, Math.min(1, (energyKev - minE) / (maxE - minE)));
+            let index = Math.floor(ratio * scale.length);
+            if (index >= scale.length) index = scale.length - 1;
+            return scale[index];
+        }
+
+        function playAbsorbNote(energyKev) {
+            if (!audioCtx) return;
+            const now = performance.now();
+            if (now - lastNoteTime < 40) return;
+            lastNoteTime = now;
+            
+            const freq = energyToFrequency(energyKev);
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            
+            osc.type = 'triangle'; 
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            
+            gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+            gainNode.gain.linearRampToValueAtTime(0.2, audioCtx.currentTime + 0.01);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
+            
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.21);
+        }
+
+        function playBounceNote(pitchMultiplier = 1.0) {
+            if (!audioCtx) return;
+            const now = performance.now();
+            if (now - lastBounceTime < 30) return;
+            lastBounceTime = now;
+
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(150 * pitchMultiplier, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(50 * pitchMultiplier, audioCtx.currentTime + 0.1);
+            gainNode.gain.setValueAtTime(0.03, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.11);
+        }
+
+        function playHappySound() {
+            if (!audioCtx) return;
+            const notes = [523.25, 659.25, 783.99, 1046.50];
+            let startTime = audioCtx.currentTime;
+            notes.forEach((freq, i) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, startTime + i * 0.1);
+                gain.gain.setValueAtTime(0, startTime + i * 0.1);
+                gain.gain.linearRampToValueAtTime(0.3, startTime + i * 0.1 + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.001, startTime + i * 0.1 + 0.2);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(startTime + i * 0.1);
+                osc.stop(startTime + i * 0.1 + 0.25);
+            });
+        }
+
+        function playHappierSound() {
+            if (!audioCtx) return;
+            const notes = [523.25, 659.25, 783.99, 1046.50, 783.99, 1318.51, 1567.98];
+            let startTime = audioCtx.currentTime;
+            notes.forEach((freq, i) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(freq, startTime + i * 0.15);
+                gain.gain.setValueAtTime(0, startTime + i * 0.15);
+                gain.gain.linearRampToValueAtTime(0.15, startTime + i * 0.15 + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.001, startTime + i * 0.15 + 0.3);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(startTime + i * 0.15);
+                osc.stop(startTime + i * 0.15 + 0.35);
+            });
+        }
+
+        function energyToColor(energyKev, opacity = 1.0) {
+            const minE = 8.0;
+            const maxE = 150.0;
+            const ratio = Math.max(0, Math.min(1, (energyKev - minE) / (maxE - minE)));
+            const hue = ratio * 280; 
+            return `hsla(${hue}, 100%, 65%, ${opacity})`;
+        }
+
+        function resize() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+            
+            if (gameState === 'START') initLevel();
+        }
+
+        function initLevel() {
+            bumpers = [];
+            deflectors = [];
+
+            // Draw Space Invaders Swarm
+            let mask = invaderMasks[Math.floor(Math.random() * invaderMasks.length)];
+            let rows = mask.length;
+            let cols = mask[0].length;
+            let radius = 5; 
+            let spacing = 12;
+            
+            let invaderWidth = cols * spacing;
+            let invaderHeight = rows * spacing;
+
+            let positions = [
+                { x: width/2 - invaderWidth - 30, y: 250 }, // Left
+                { x: width/2, y: 220 }, // Center Top
+                { x: width/2 + invaderWidth + 30, y: 250 }, // Right
+                { x: width/2 - invaderWidth/2 - 15, y: 250 + invaderHeight + 30 }, // Bottom Left
+                { x: width/2 + invaderWidth/2 + 15, y: 250 + invaderHeight + 30 } // Bottom Right
+            ];
+
+            for (let pos of positions) {
+                let matIndex = Math.floor(Math.random() * 7) + 1; // 1 material per invader
+                let startX = pos.x - invaderWidth / 2;
+                let startY = pos.y;
+                for (let r = 0; r < rows; r++) {
+                    for (let c = 0; c < cols; c++) {
+                        if (mask[r][c] === '0') {
+                            bumpers.push({
+                                x: startX + c * spacing,
+                                y: startY + r * spacing,
+                                radius: radius,
+                                materialIndex: matIndex,
+                                flash: 0
+                            });
+                        }
+                    }
+                }
+            }
+
+            // Spinners (Lowered)
+            deflectors.push({ type: 'spinner', x: width/2 - 160, y: height - 350, length: 120, angle: 0, angularVelocity: 1.5 });
+            deflectors.push({ type: 'spinner', x: width/2 + 160, y: height - 350, length: 120, angle: Math.PI/2, angularVelocity: -1.5 });
+
+            // Funnel walls
+            deflectors.push({ type: 'line', x1: width/2 - 500, y1: 50, x2: width/2 - 250, y2: 150, subType: 'bounce' });
+            deflectors.push({ type: 'line', x1: width/2 + 500, y1: 50, x2: width/2 + 250, y2: 150, subType: 'bounce' });
+
+            // Transports (Top corners, moved wider to avoid invaders)
+            deflectors.push({ type: 'circle', x: width/2 - 350, y: 150, radius: 30, subType: 'transport' });
+            deflectors.push({ type: 'circle', x: width/2 + 350, y: 150, radius: 30, subType: 'transport' });
+
+            // Chargers (Middle sides, lowered to avoid invaders)
+            deflectors.push({ type: 'circle', x: width/2 - 300, y: height - 450, radius: 30, subType: 'charge' });
+            deflectors.push({ type: 'circle', x: width/2 + 300, y: height - 450, radius: 30, subType: 'charge' });
+        }
+
+        function initUI() {
+            materialGrid.innerHTML = '';
+            materials.forEach((mat, index) => {
+                if (index === 0) return; // Skip vacuum
+                let color = energyToColor(mat.idealE);
+                let isSelected = (index === activeEnergyIndex);
+                let bgColor = isSelected ? color.replace('1.0)', '0.3)') : 'rgba(30, 41, 59, 0.5)';
+                let borderClass = isSelected ? 'border-white ring-2 ring-white/50' : 'border-slate-700 opacity-60';
+                
+                const btn = document.createElement('div');
+                btn.className = `flex flex-col items-center justify-center p-2 w-12 h-12 rounded-lg border transition-all ${borderClass}`;
+                btn.style.backgroundColor = bgColor;
+                btn.innerHTML = `<span class="font-mono font-bold text-sm" style="color: ${color}">[${mat.key}]</span>`;
+                materialGrid.appendChild(btn);
+            });
+            updateLeaderboardUI();
+        }
+
+        function updateLeaderboardUI() {
+            leaderboardList.innerHTML = '';
+            if (highscores.length === 0) {
+                leaderboardList.innerHTML = '<li class="text-slate-500 italic">No scores yet</li>';
+                return;
+            }
+            highscores.forEach((entry, idx) => {
+                let color = idx === 0 ? 'text-yellow-400 font-bold' : 'text-slate-300';
+                leaderboardList.innerHTML += `<li class="${color} flex justify-between"><span>${entry.initials}</span> <span>${Math.floor(entry.score)}</span></li>`;
+            });
+        }
+
+        window.addEventListener('resize', resize);
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') flipperLeft.active = true;
+            if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') flipperRight.active = true;
+            
+            if (e.key >= '2' && e.key <= '8') {
+                activeEnergyIndex = parseInt(e.key) - 1;
+                initUI();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') flipperLeft.active = false;
+            if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') flipperRight.active = false;
+        });
+
+        function spawnBall() {
+            let energy = materials[activeEnergyIndex].idealE;
+            balls.push({
+                x: width / 2 + (Math.random() - 0.5) * 100,
+                y: -20,
+                vx: (Math.random() - 0.5) * 200,
+                vy: 200,
+                radius: 8,
+                energyKev: energy,
+                color: energyToColor(energy),
+                active: true,
+                phase: Math.random() * Math.PI * 2
+            });
+        }
+
+        function createParticles(x, y, color) {
+            for(let i=0; i<20; i++) {
+                particles.push({
+                    x, y,
+                    vx: (Math.random() - 0.5) * 600,
+                    vy: (Math.random() - 0.5) * 600,
+                    life: 1.0,
+                    color: color
+                });
+            }
+        }
+
+        function spawnElectron(x, y, energy) {
+            const v = Math.sqrt(energy) * 20 + 100;
+            const angle = (Math.random() - 0.5) * (Math.PI * 2);
+            electrons.push({
+                x, y,
+                vx: Math.cos(angle) * v,
+                vy: Math.sin(angle) * v,
+                active: true
+            });
+        }
+
+        function addFloatingText(text, x, y, color, life = 1.0) {
+            floatingTexts.push({ text, x, y, color, life: life });
+        }
+
+        function resolveLineCollision(ball, x1, y1, x2, y2, isFlipper) {
+            let dx = x2 - x1;
+            let dy = y2 - y1;
+            let len2 = dx*dx + dy*dy;
+            
+            let t = ((ball.x - x1) * dx + (ball.y - y1) * dy) / len2;
+            t = Math.max(0, Math.min(1, t));
+            
+            let closestX = x1 + t * dx;
+            let closestY = y1 + t * dy;
+            
+            let distX = ball.x - closestX;
+            let distY = ball.y - closestY;
+            let dist2 = distX*distX + distY*distY;
+            
+            let collisionRadius = isFlipper ? ball.radius * 2.0 : ball.radius;
+
+            if (dist2 < collisionRadius * collisionRadius) {
+                let dist = Math.sqrt(dist2);
+                if (dist === 0) dist = 0.001;
+                let nx = distX / dist;
+                let ny = distY / dist;
+                
+                let overlap = collisionRadius - dist;
+                ball.x += nx * overlap;
+                ball.y += ny * overlap;
+                
+                let dot = ball.vx * nx + ball.vy * ny;
+                if (dot < 0) { 
+                    let restitution = isFlipper ? 0.7 : 0.8;
+                    ball.vx = ball.vx - (1 + restitution) * dot * nx;
+                    ball.vy = ball.vy - (1 + restitution) * dot * ny;
+                    
+                    if (isFlipper) {
+                        ball.vy -= 1400; 
+                        ball.vx += nx * 600;
+                    } else {
+                        ball.vx *= 0.9;
+                        ball.vy *= 0.9;
+                    }
+                    playBounceNote();
+                }
+            }
+        }
+
+        function updatePhysics(dt) {
+            if (dt > 0.1) dt = 0.1; // clamp lag
+
+            timeSinceSpawn += dt;
+            if (timeSinceSpawn > SPAWN_INTERVAL) {
+                spawnBall();
+                timeSinceSpawn = 0;
+            }
+
+            for (let d of deflectors) {
+                if (d.type === 'spinner') {
+                    d.angle += d.angularVelocity * dt;
+                }
+            }
+
+            let leftDownAngle = Math.PI / 8;
+            let leftUpAngle = -Math.PI / 8;
+            let rightDownAngle = Math.PI - Math.PI / 8;
+            let rightUpAngle = Math.PI + Math.PI / 8;
+
+            flipperLeft.angle += ((flipperLeft.active ? leftUpAngle : leftDownAngle) - flipperLeft.angle) * 0.4;
+            flipperRight.angle += ((flipperRight.active ? rightUpAngle : rightDownAngle) - flipperRight.angle) * 0.4;
+
+            let fLeftAnchor = { x: width/2 - 90, y: height - 120 };
+            let fRightAnchor = { x: width/2 + 90, y: height - 120 };
+            let fLength = 80;
+
+            let fLeftEnd = {
+                x: fLeftAnchor.x + Math.cos(flipperLeft.angle) * fLength,
+                y: fLeftAnchor.y + Math.sin(flipperLeft.angle) * fLength
+            };
+            let fRightEnd = {
+                x: fRightAnchor.x + Math.cos(flipperRight.angle) * fLength,
+                y: fRightAnchor.y + Math.sin(flipperRight.angle) * fLength
+            };
+
+            const STEPS = 8;
+            const subDt = dt / STEPS;
+
+            for (let step = 0; step < STEPS; step++) {
+                for (let ball of balls) {
+                    if (!ball.active) continue;
+
+                    ball.vy += GRAVITY * subDt;
+                    
+                    const MAX_V = 3000;
+                    if (ball.vx > MAX_V) ball.vx = MAX_V;
+                    if (ball.vx < -MAX_V) ball.vx = -MAX_V;
+                    if (ball.vy > MAX_V) ball.vy = MAX_V;
+                    if (ball.vy < -MAX_V) ball.vy = -MAX_V;
+
+                    ball.x += ball.vx * subDt;
+                    ball.y += ball.vy * subDt;
+
+                    if (ball.x - ball.radius < 0) { ball.x = ball.radius; ball.vx *= -0.6; }
+                    if (ball.x + ball.radius > width) { ball.x = width - ball.radius; ball.vx *= -0.6; }
+                    if (ball.y - ball.radius < 0) { ball.y = ball.radius; ball.vy *= -0.6; }
+
+                    if (ball.y > height + 50) {
+                        ball.active = false;
+                        takeDamage();
+                    }
+
+                    // Funnel Walls
+                    resolveLineCollision(ball, 0, height - 400, fLeftAnchor.x, fLeftAnchor.y, false);
+                    resolveLineCollision(ball, width, height - 400, fRightAnchor.x, fRightAnchor.y, false);
+
+                    // Flippers
+                    resolveLineCollision(ball, fLeftAnchor.x, fLeftAnchor.y, fLeftEnd.x, fLeftEnd.y, flipperLeft.active);
+                    resolveLineCollision(ball, fRightAnchor.x, fRightAnchor.y, fRightEnd.x, fRightEnd.y, flipperRight.active);
+
+                    // Deflector Islands
+                    for (let d of deflectors) {
+                        if (d.type === 'line') {
+                            resolveLineCollision(ball, d.x1, d.y1, d.x2, d.y2, false);
+                        } else if (d.type === 'spinner') {
+                            let x1 = d.x + Math.cos(d.angle) * d.length/2;
+                            let y1 = d.y + Math.sin(d.angle) * d.length/2;
+                            let x2 = d.x - Math.cos(d.angle) * d.length/2;
+                            let y2 = d.y - Math.sin(d.angle) * d.length/2;
+                            resolveLineCollision(ball, x1, y1, x2, y2, false);
+                        } else if (d.type === 'circle') {
+                            let dx = ball.x - d.x;
+                            let dy = ball.y - d.y;
+                            let dist2 = dx*dx + dy*dy;
+                            let minDist = ball.radius + d.radius;
+                            
+                            if (dist2 < minDist*minDist) {
+                                let dist = Math.sqrt(dist2);
+                                if (dist === 0) dist = 0.001;
+                                let nx = dx / dist;
+                                let ny = dy / dist;
+                                
+                                ball.x += nx * (minDist - dist);
+                                ball.y += ny * (minDist - dist);
+                                
+                                let dot = ball.vx * nx + ball.vy * ny;
+                                
+                                if (d.subType === 'transport') {
+                                    ball.y = -20;
+                                    ball.x = width/2 + (Math.random() - 0.5) * 50;
+                                    ball.vx = (Math.random() - 0.5) * 100;
+                                    ball.vy = 200;
+                                    playBounceNote(2.0); // high pitch
+                                    addFloatingText("Transport!", ball.x, 20, "#4ade80");
+                                } else if (d.subType === 'charge') {
+                                    if (dot < 0) {
+                                        let restitution = 2.0; 
+                                        ball.vx = ball.vx - (1 + restitution) * dot * nx;
+                                        ball.vy = ball.vy - (1 + restitution) * dot * ny;
+                                        playBounceNote(0.5); // low powerup pitch
+                                        addFloatingText("Charge!", ball.x, ball.y - 20, "#facc15");
+                                    }
+                                } else {
+                                    if (dot < 0) { 
+                                        let restitution = 1.3; 
+                                        ball.vx = ball.vx - (1 + restitution) * dot * nx;
+                                        ball.vy = ball.vy - (1 + restitution) * dot * ny;
+                                        playBounceNote();
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Bumpers
+                    for (let b of bumpers) {
+                        let dx = ball.x - b.x;
+                        let dy = ball.y - b.y;
+                        let dist2 = dx*dx + dy*dy;
+                        let minDist = ball.radius + b.radius;
+                        
+                        if (dist2 < minDist*minDist) {
+                            let dist = Math.sqrt(dist2);
+                            if (dist === 0) dist = 0.001;
+                            
+                            let nx = dx / dist;
+                            let ny = dy / dist;
+                            
+                            let overlap = minDist - dist;
+                            ball.x += nx * overlap;
+                            ball.y += ny * overlap;
+                            
+                            let dot = ball.vx * nx + ball.vy * ny;
+                            if (dot < 0) { 
+                                let mat = materials[b.materialIndex];
+                                
+                                let absorbChance = mat.mu * Math.pow(100 / ball.energyKev, 3);
+                                if (absorbChance > 0.85) absorbChance = 0.85; 
+                                
+                                if (Math.random() < absorbChance) {
+                                    ball.active = false;
+                                    let pointsAdded = Math.floor((10 * mat.mu + 5) * (ball.energyKev / 10));
+                                    let oldScore = score;
+                                    score += pointsAdded;
+                                    b.flash = 1.0;
+                                    
+                                    if (Math.floor(score / 10000) > Math.floor(oldScore / 10000)) {
+                                        playHappierSound();
+                                        addFloatingText("10,000 Points!", width/2, height/2, "#facc15", 3.0);
+                                    } else if (Math.floor(score / 1000) > Math.floor(oldScore / 1000)) {
+                                        playHappySound();
+                                        addFloatingText("1,000 Points!", width/2, height/2, "#4ade80", 3.0);
+                                    }
+                                    playAbsorbNote(ball.energyKev);
+                                    createParticles(ball.x, ball.y, ball.color);
+                                    spawnElectron(b.x, b.y, ball.energyKev);
+                                    addFloatingText("+" + pointsAdded, ball.x, ball.y - 20, "#10b981");
+                                    updateHUD();
+                                    break; 
+                                } else {
+                                    let restitution = 0.8;
+                                    ball.vx = ball.vx - (1 + restitution) * dot * nx;
+                                    ball.vy = ball.vy - (1 + restitution) * dot * ny;
+                                    ball.vx += (Math.random() - 0.5) * 100;
+                                    playBounceNote();
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Cleanup
+            balls = balls.filter(b => b.active);
+            
+            for (let b of bumpers) {
+                if (b.flash > 0) b.flash -= dt * 2;
+            }
+            for (let i = particles.length - 1; i >= 0; i--) {
+                let p = particles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.life -= dt * 2;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+            for (let i = electrons.length - 1; i >= 0; i--) {
+                let e = electrons[i];
+                if (!e.active) continue;
+                e.x += e.vx * dt;
+                e.y += e.vy * dt;
+                if (e.y < 0 || e.y > height || e.x < 0 || e.x > width) electrons.splice(i, 1);
+            }
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                let t = floatingTexts[i];
+                t.y -= 40 * dt; 
+                t.life -= dt * 1.5;
+                if (t.life <= 0) floatingTexts.splice(i, 1);
+            }
+        }
+
+        function drawScene() {
+            // Draw Backdrop Image
+            if (bgImage.complete && bgImage.naturalWidth > 0) {
+                ctx.globalAlpha = 0.5; // Darken to let game elements pop
+                // Tile the background or draw stretched
+                ctx.drawImage(bgImage, 0, 0, width, height);
+                ctx.globalAlpha = 1.0;
+            } else {
+                ctx.fillStyle = '#050510';
+                ctx.fillRect(0, 0, width, height);
+            }
+
+            // Draw Tron Grid 
+            ctx.strokeStyle = 'rgba(6, 182, 212, 0.2)'; // Neon cyan
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            let gridSize = 50;
+            for (let x = (width/2)%gridSize; x < width; x += gridSize) {
+                ctx.moveTo(x, 0); ctx.lineTo(x, height);
+            }
+            for (let y = height%gridSize; y > 0; y -= gridSize) {
+                ctx.moveTo(0, y); ctx.lineTo(width, y);
+            }
+            ctx.stroke();
+
+            let fLeftAnchor = { x: width/2 - 90, y: height - 120 };
+            let fRightAnchor = { x: width/2 + 90, y: height - 120 };
+            
+            // Draw Funnel Walls
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = '#06b6d4'; 
+            ctx.strokeStyle = '#22d3ee';
+            ctx.lineWidth = 8;
+            ctx.lineCap = 'round';
+            
+            ctx.beginPath();
+            ctx.moveTo(0, height - 400);
+            ctx.lineTo(fLeftAnchor.x, fLeftAnchor.y);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(width, height - 400);
+            ctx.lineTo(fRightAnchor.x, fRightAnchor.y);
+            ctx.stroke();
+
+            // Draw Deflectors
+            ctx.lineWidth = 4;
+            for (let d of deflectors) {
+                if (d.type === 'spinner') {
+                    ctx.shadowBlur = 15;
+                    ctx.shadowColor = '#d946ef'; // Magenta
+                    ctx.strokeStyle = '#e879f9';
+                    ctx.lineWidth = 12;
+                    ctx.lineCap = 'round';
+                    
+                    let x1 = d.x + Math.cos(d.angle) * d.length/2;
+                    let y1 = d.y + Math.sin(d.angle) * d.length/2;
+                    let x2 = d.x - Math.cos(d.angle) * d.length/2;
+                    let y2 = d.y - Math.sin(d.angle) * d.length/2;
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(x1, y1);
+                    ctx.lineTo(x2, y2);
+                    ctx.stroke();
+                } else {
+                    if (d.subType === 'transport') {
+                        ctx.shadowBlur = 15;
+                        ctx.shadowColor = '#4ade80';
+                        ctx.strokeStyle = '#22c55e';
+                        ctx.fillStyle = 'rgba(34, 197, 94, 0.1)';
+                    } else if (d.subType === 'charge') {
+                        ctx.shadowBlur = 15;
+                        ctx.shadowColor = '#facc15';
+                        ctx.strokeStyle = '#eab308';
+                        ctx.fillStyle = 'rgba(234, 179, 8, 0.1)';
+                    } else {
+                        ctx.shadowBlur = 10;
+                        ctx.shadowColor = '#0ea5e9';
+                        ctx.strokeStyle = '#38bdf8';
+                        ctx.fillStyle = 'rgba(14, 165, 233, 0.1)';
+                    }
+
+                    if (d.type === 'line') {
+                        ctx.beginPath();
+                        ctx.moveTo(d.x1, d.y1);
+                        ctx.lineTo(d.x2, d.y2);
+                        ctx.stroke();
+                    } else if (d.type === 'circle') {
+                        ctx.beginPath();
+                        ctx.arc(d.x, d.y, d.radius, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.stroke();
+                    }
+                }
+            }
+            ctx.shadowBlur = 0;
+
+            // Draw Flippers as solid thick capsules
+            let fLength = 80;
+            let fLeftEnd = {
+                x: fLeftAnchor.x + Math.cos(flipperLeft.angle) * fLength,
+                y: fLeftAnchor.y + Math.sin(flipperLeft.angle) * fLength
+            };
+            let fRightEnd = {
+                x: fRightAnchor.x + Math.cos(flipperRight.angle) * fLength,
+                y: fRightAnchor.y + Math.sin(flipperRight.angle) * fLength
+            };
+
+            ctx.shadowBlur = flipperLeft.active ? 25 : 10;
+            ctx.shadowColor = '#f97316'; 
+            ctx.strokeStyle = flipperLeft.active ? '#fdba74' : '#fb923c';
+            ctx.lineWidth = 20; // Thicker lines for solid flippers
+            ctx.beginPath();
+            ctx.moveTo(fLeftAnchor.x, fLeftAnchor.y);
+            ctx.lineTo(fLeftEnd.x, fLeftEnd.y);
+            ctx.stroke();
+
+            ctx.shadowBlur = flipperRight.active ? 25 : 10;
+            ctx.strokeStyle = flipperRight.active ? '#fdba74' : '#fb923c';
+            ctx.beginPath();
+            ctx.moveTo(fRightAnchor.x, fRightAnchor.y);
+            ctx.lineTo(fRightEnd.x, fRightEnd.y);
+            ctx.stroke();
+
+            // Draw Bumpers
+            for (let b of bumpers) {
+                let color = energyToColor(materials[b.materialIndex].idealE);
+                
+                ctx.beginPath();
+                ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+                ctx.fillStyle = color.replace('1.0)', '0.3)');
+                if (b.flash > 0) {
+                    ctx.fillStyle = color;
+                    ctx.shadowBlur = 20;
+                    ctx.shadowColor = color;
+                } else {
+                    ctx.shadowBlur = 0;
+                }
+                ctx.fill();
+                
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+
+            // Draw Balls
+            for (let b of balls) {
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = b.color;
+                ctx.fillStyle = '#ffffff';
+                
+                ctx.beginPath();
+                ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+                ctx.fill();
+                
+                const length = 20;
+                const freq = 0.6;
+                const angle = Math.atan2(b.vy, b.vx);
+                
+                ctx.save();
+                ctx.translate(b.x, b.y);
+                ctx.rotate(angle);
+                ctx.strokeStyle = b.color;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                for (let i = -length; i < 0; i++) {
+                    const env = Math.exp(-Math.pow((i + length/2), 2) / 50);
+                    const yOff = Math.sin(b.phase + i * freq) * 6 * env;
+                    if (i === -length) ctx.moveTo(i, yOff);
+                    else ctx.lineTo(i, yOff);
+                }
+                ctx.stroke();
+                ctx.restore();
+                
+                b.phase -= 0.5;
+            }
+
+            // Draw Effects
+            ctx.shadowBlur = 0;
+            for (let p of particles) {
+                ctx.fillStyle = p.color;
+                ctx.globalAlpha = Math.max(0, p.life);
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 4 * p.life, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1.0;
+
+            for (let e of electrons) {
+                ctx.beginPath();
+                ctx.arc(e.x, e.y, 4, 0, Math.PI * 2);
+                ctx.fillStyle = '#60a5fa';
+                ctx.fill();
+            }
+
+            for (let t of floatingTexts) {
+                ctx.fillStyle = t.color;
+                ctx.globalAlpha = Math.max(0, t.life);
+                ctx.font = 'bold 20px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(t.text, t.x, t.y);
+            }
+            ctx.globalAlpha = 1.0;
+        }
+
+        function takeDamage() {
+            health -= 10;
+            canvas.style.backgroundColor = 'rgba(239, 68, 68, 0.15)';
+            setTimeout(() => {
+                if (gameState === 'PLAYING') canvas.style.backgroundColor = '#050510';
+            }, 100);
+            updateHUD();
+            if (health <= 0) gameOver();
+        }
+
+        function updateHUD() {
+            scoreValue.textContent = Math.floor(score);
+            let healthColor = '#10b981';
+            if (health < 50) healthColor = '#eab308';
+            if (health < 25) healthColor = '#ef4444';
+            
+            healthBar.style.width = `${Math.max(0, health)}%`;
+            healthBar.style.backgroundColor = healthColor;
+            healthValue.textContent = `${Math.max(0, health)}%`;
+            healthValue.style.color = healthColor;
+
+            // GPA calculation
+            let benchmark = 1000; 
+            if (highscores.length > 0) {
+                benchmark = highscores[0].score;
+            }
+            if (score > benchmark) {
+                benchmark = score;
+            }
+            let gpa = 0.0;
+            if (score > 0) {
+                gpa = 4.0 * (score / benchmark);
+            }
+            if (gpa > 4.0) gpa = 4.0;
+            gpaValue.textContent = gpa.toFixed(1);
+
+            if (gpa >= 3.0) gpaValue.className = "text-4xl font-bold text-emerald-400 font-mono";
+            else if (gpa >= 2.0) gpaValue.className = "text-4xl font-bold text-yellow-400 font-mono";
+            else gpaValue.className = "text-4xl font-bold text-red-500 font-mono";
+        }
+
+        function startGame() {
+            initAudio();
+            score = 0;
+            health = 100;
+            gameState = 'PLAYING';
+            overlay.classList.add('hidden');
+            
+            initialsForm.classList.add('hidden');
+            initialsForm.classList.remove('flex');
+            startBtn.classList.remove('hidden');
+
+            canvas.style.backgroundColor = '#050510';
+            
+            balls = [];
+            particles = [];
+            electrons = [];
+            floatingTexts = [];
+            timeSinceSpawn = SPAWN_INTERVAL;
+            
+            initLevel();
+            initUI();
+            updateHUD();
+            lastTime = performance.now();
+        }
+
+        function gameOver() {
+            gameState = 'GAMEOVER';
+            overlay.classList.remove('hidden');
+            document.getElementById('overlayTitle').textContent = 'Detector Destroyed';
+            document.getElementById('overlayTitle').className = "text-6xl font-bold mb-4 text-red-500 drop-shadow-lg text-center";
+            document.getElementById('overlaySubtitle').innerHTML = `<p class="text-xl">Too many photons leaked past your flippers!</p>`;
+            document.getElementById('finalScore').textContent = 'Final Score: ' + Math.floor(score);
+            document.getElementById('finalScore').classList.remove('hidden');
+            document.body.style.cursor = 'default';
+
+            let qualifies = false;
+            if (score > 0) {
+                if (highscores.length < 5) qualifies = true;
+                else if (score > highscores[highscores.length - 1].score) qualifies = true;
+            }
+
+            if (qualifies) {
+                startBtn.classList.add('hidden');
+                initialsForm.classList.remove('hidden');
+                initialsForm.classList.add('flex');
+                initialsInput.value = '';
+                initialsInput.focus();
+            } else {
+                startBtn.textContent = 'Insert Coin to Retry';
+                startBtn.classList.remove('hidden');
+                initialsForm.classList.add('hidden');
+                initialsForm.classList.remove('flex');
+            }
+        }
+
+        startBtn.addEventListener('click', () => {
+            document.body.style.cursor = 'none';
+            startGame();
+        });
+
+        submitScoreBtn.addEventListener('click', () => {
+            let initials = initialsInput.value.toUpperCase();
+            if (!initials) initials = '???';
+            
+            highscores.push({ initials: initials, score: score });
+            highscores.sort((a, b) => b.score - a.score);
+            if (highscores.length > 5) highscores = highscores.slice(0, 5);
+            
+            localStorage.setItem('photoelectric_highscores', JSON.stringify(highscores));
+            updateLeaderboardUI();
+            
+            initialsForm.classList.add('hidden');
+            initialsForm.classList.remove('flex');
+            startBtn.textContent = 'Insert Coin to Retry';
+            startBtn.classList.remove('hidden');
+        });
+
+        initUI();
+        resize();
+        requestAnimationFrame(function animate(timestamp) {
+            const dt = (timestamp - lastTime) / 1000 || 0;
+            lastTime = timestamp;
+            
+            ctx.fillStyle = '#050510';
+            ctx.fillRect(0, 0, width, height);
+            
+            if (gameState === 'PLAYING') {
+                updatePhysics(dt);
+            }
+            
+            drawScene();
+            requestAnimationFrame(animate);
+        });
+
+    </script>
+</body>
+
+</html>
