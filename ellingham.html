@@ -1,0 +1,1841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Richardson–Ellingham Diagram | Hydrogen Reduction Lab & Leoben FactSage Recreation</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --text: #0f172a;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --primary: #2563eb;
+    --point-o: #dc2626;
+    --point-c: #7c3aed;
+    --point-h: #0284c7;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    height: 100vh;
+    max-height: 100vh;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background: transparent;
+    color: var(--text);
+    padding: 2px;
+    font-size: 11px;
+    display: flex;
+    flex-direction: column;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: geometricPrecision;
+  }
+  .app-container {
+    background: #ffffff;
+    border-radius: 10px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    border: 1px solid var(--border);
+    width: 100%;
+    max-width: 1120px;
+    height: 100%;
+    max-height: calc(100vh - 4px);
+    margin: 0 auto;
+    padding: 6px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .app-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 4px;
+    padding-right: 44px;
+    flex-shrink: 0;
+  }
+  .app-title-box h1 {
+    font-size: 13px;
+    font-weight: 700;
+    margin: 0;
+    color: #0f172a;
+    line-height: 1.25;
+  }
+  .app-title-box h1 sub, .app-subtitle sub, .mini-bar sub, .mini-pill sub, .slider-meta sub, .nomo-head sub, .toggle-btn sub, .status-box sub, .rxn-item sub, .hover-tooltip sub {
+    font-size: 0.74em;
+    line-height: 0;
+    position: relative;
+    vertical-align: baseline;
+    bottom: -0.22em;
+  }
+  .mini-pill sup, .nomo-val sup, .status-box sup, .hover-tooltip sup, .tile-sup sup {
+    font-size: 0.74em;
+    line-height: 0;
+    position: relative;
+    vertical-align: baseline;
+    top: -0.38em;
+  }
+  .app-subtitle {
+    font-size: 9.5px;
+    color: var(--text-muted);
+    margin: 1px 0 0 0;
+  }
+  .presets-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px;
+    align-items: center;
+  }
+  .btn-preset {
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    color: #334155;
+    padding: 2px 5.5px;
+    border-radius: 4px;
+    font-size: 9.2px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+  }
+  .btn-preset:hover, .btn-preset.active {
+    background: #2563eb;
+    border-color: #1d4ed8;
+    color: #ffffff;
+  }
+  .main-layout {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .controls-sidebar {
+    flex: 0 0 285px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .diagram-viewport {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: stretch;
+    position: relative;
+    min-height: 0;
+    min-width: 0;
+    height: 100%;
+  }
+  canvas {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+    display: block;
+    cursor: crosshair;
+    box-shadow: inset 0 1px 3px rgba(0,0,0,0.02);
+  }
+  .card {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 7px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .card-title {
+    font-size: 10px;
+    font-weight: 700;
+    color: #1e293b;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .slider-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0px;
+  }
+  .slider-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    font-weight: 600;
+    color: #334155;
+  }
+  input[type=range] {
+    width: 100%;
+    margin: 0;
+    height: 12px;
+    cursor: pointer;
+    accent-color: #2563eb;
+  }
+  .nomo-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 4px;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 4px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .nomo-col {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 2px;
+    border-radius: 4px;
+  }
+  .nomo-head { font-size: 8.5px; font-weight: 700; text-transform: uppercase; }
+  .nomo-val { font-size: 10.5px; font-weight: 800; font-family: ui-monospace, monospace; }
+  .reaction-list {
+    flex: 1 1 auto;
+    min-height: 55px;
+    max-height: 115px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5px;
+    padding-right: 4px;
+  }
+  .rxn-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 9.5px;
+    padding: 1px 4px;
+    border-radius: 4px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .rxn-item:hover { background: #e2e8f0; }
+  .rxn-color-bar { width: 9px; height: 9px; border-radius: 2px; flex-shrink: 0; }
+  .status-box {
+    padding: 4px 6px;
+    border-radius: 5px;
+    font-size: 10px;
+    line-height: 1.3;
+    border-left: 3.5px solid #2563eb;
+    background: #eff6ff;
+    flex-shrink: 0;
+  }
+  .toggles-group {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 2.5px;
+    font-size: 8.4px;
+    flex-shrink: 0;
+  }
+  .toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    padding: 1.5px 3.5px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: 600;
+    color: #334155;
+    white-space: nowrap;
+  }
+  .toggle-btn input {
+    margin: 0;
+    width: 10px;
+    height: 10px;
+  }
+
+  /* Floating Hover Tooltip */
+  .hover-tooltip {
+    position: absolute;
+    pointer-events: none;
+    background: rgba(15, 23, 42, 0.94);
+    color: #f8fafc;
+    padding: 5px 8px;
+    border-radius: 6px;
+    font-size: 10.5px;
+    line-height: 1.35;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.18);
+    border: 1px solid rgba(255,255,255,0.15);
+    z-index: 50;
+    display: none;
+    max-width: 240px;
+  }
+
+  /* Diagram-only view for embedded slides */
+  body.diagram-only { padding: 0; }
+  body.diagram-only .app-container {
+    padding: 2px 4px;
+    border: none;
+    box-shadow: none;
+    background: transparent;
+    gap: 4px;
+    height: 100vh;
+    max-height: 100vh;
+  }
+  body.diagram-only .main-layout {
+    height: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  body.diagram-only .app-header, body.diagram-only .controls-sidebar {
+    display: none !important;
+  }
+  body.diagram-only .diagram-viewport {
+    width: 100%;
+    height: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  body.diagram-only canvas {
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+  }
+  .mini-bar {
+    display: none;
+    width: 100%;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 3px 6px;
+    font-size: 9px;
+    flex-direction: column;
+    gap: 2.5px;
+    flex-shrink: 0;
+  }
+  body.diagram-only .mini-bar { display: flex; }
+  .mini-bar-row {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    flex-wrap: nowrap;
+  }
+  .mini-pill {
+    padding: 1px 4px;
+    border-radius: 4px;
+    font-family: ui-monospace, monospace;
+    font-weight: 700;
+    font-size: 8.5px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* ---- 2026-10 layout refresh: legible sizes, counter-safe header, compact line chips ---- */
+  .app-header { flex-direction: column; align-items: stretch; gap: 2px; padding-right: 74px; padding-bottom: 4px; }
+  .hdr-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .hdr-row h1 { font-size: 13px; font-weight: 700; margin: 0; white-space: nowrap; }
+  .presets-bar { flex-wrap: nowrap; justify-content: flex-start; }
+  .btn-preset { font-size: 10.5px; padding: 2px 6px; }
+  .btn-preset:hover { background: #dbeafe; color: #1e3a8a; border-color: #93c5fd; }
+  .btn-preset.active, .btn-preset.active:hover { background: #2563eb; border-color: #1d4ed8; color: #ffffff; }
+  .app-subtitle { font-size: 10px; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ds-badge { font-size: 9.5px; background: #e0f2fe; color: #0369a1; padding: 1px 5px; border-radius: 4px; font-weight: 600; margin-right: 4px; }
+  .controls-sidebar { flex: 0 0 266px; gap: 4px; overflow: hidden; }
+  .slider-meta { font-size: 10.5px; }
+  .act-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .act-col { display: flex; flex-direction: column; min-width: 0; }
+  .act-meta { display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 600; color: #334155; white-space: nowrap; }
+  .act-meta span:last-child { color: #2563eb; font-variant-numeric: tabular-nums; }
+  .act-meta sub { font-size: 0.74em; line-height: 0; position: relative; vertical-align: baseline; bottom: -0.22em; }
+  .nomo-head { font-size: 9.5px; text-transform: none; }
+  .nomo-val { font-size: 11.5px; }
+  .toggles-group { font-size: 10.5px; gap: 3px; }
+  .toggle-btn { padding: 1.5px 5px; gap: 3px; }
+  .toggle-btn input { width: 11px; height: 11px; }
+  .status-box { font-size: 10.5px; line-height: 1.32; }
+  .lines-card { flex: 1 1 auto; min-height: 0; }
+  .reaction-list { flex: 1 1 auto; min-height: 0; max-height: none; display: flex; flex-direction: row; flex-wrap: wrap; align-content: flex-start; gap: 2px 3px; padding-right: 0; overflow-y: auto; }
+  .rxn-chip { display: inline-flex; align-items: center; gap: 3px; font-size: 10.5px; line-height: 1.25; font-weight: 600; color: #1e293b; padding: 0 4px 0 3px; border-radius: 4px; border: 1px solid #cbd5e1; background: #ffffff; cursor: pointer; user-select: none; white-space: nowrap; }
+  .rxn-chip input { display: none; }
+  .rxn-chip sub { font-size: 0.74em; line-height: 0; position: relative; vertical-align: baseline; bottom: -0.22em; }
+  .rxn-chip:hover { border-color: #64748b; background: #f1f5f9; }
+  .rxn-chip.off { color: #94a3b8; background: #f8fafc; border-style: dashed; }
+  .rxn-chip.off .rxn-color-bar { opacity: 0.3; }
+  .rxn-chip.target { border-color: #0f172a; box-shadow: inset 0 0 0 1px #0f172a; }
+  .rxn-chip.grp-start { margin-left: 7px; }
+  .canvas-wrap { position: relative; flex: 1 1 auto; min-height: 0; }
+  .canvas-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <div class="app-header">
+    <div class="hdr-row">
+      <h1>Richardson–Ellingham Diagram</h1>
+    <div class="presets-bar">
+      <button class="btn-preset active" onclick="applyPreset('pyro')">🔥 Smelting Core</button>
+      <button class="btn-preset" onclick="applyPreset('fe')">⚔️ Iron & Steel</button>
+      <button class="btn-preset" onclick="applyPreset('cu')">🏺 Ancient Non-Ferrous</button>
+      <button class="btn-preset" onclick="applyPreset('light')">⚡ Refractory / Light</button>
+      <button class="btn-preset" onclick="applyPreset('all')">🌐 All 31</button>
+    </div>
+    </div>
+    <p class="app-subtitle"><span class="ds-badge">Leoben / FactSage Dataset (27 Oxides + 4 Reducers)</span>perimeter nomograms (<i>p</i><sub>O<sub>2</sub></sub>, CO/CO<sub>2</sub>, H<sub>2</sub>/H<sub>2</sub>O) · phase kinks (□ <i>T</i><sub>m</sub>, △ <i>T</i><sub>b</sub>) · solution activities</p>
+  </div>
+
+  <div class="main-layout">
+    <!-- Sidebar Controls -->
+    <div class="controls-sidebar">
+      <div class="card">
+        <div class="slider-row">
+          <div class="slider-meta">
+            <span>Furnace Temperature (<i>T</i>):</span>
+            <span style="color:#2563eb;"><span id="tempCVal">1150</span> °C (<span id="tempKVal">1423</span> K)</span>
+          </div>
+          <input type="range" id="tempSlider" min="0" max="2200" value="1150" step="10">
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-meta">
+            <span>Target Oxide Reaction:</span>
+            <span id="targetDeltaGVal" style="color:#0f172a; font-family:monospace;">-- kJ</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:4px;">
+            <select id="targetRxnSelect" style="flex:1; min-width:0; padding:2px 4px; font-size:10.5px; border-radius:4px; border:1px solid #cbd5e1; background:#fff; font-weight:600;"></select>
+            <span class="ores-gpu-badge-slot" style="display:inline-flex; align-items:center; flex-shrink:0;"></span>
+          </div>
+        </div>
+
+        <div class="slider-meta" style="margin-top:1px;"><span>Activities: carbon · metal in alloy · oxide in slag</span></div>
+        <div class="act-grid">
+          <div class="act-col" title="Carbon activity: lowering simulates carbon dissolved in molten iron or a carbide (carbon lines rotate up)">
+            <div class="act-meta"><span><i>a</i><sub>C</sub></span><span id="actCVal">1.00</span></div>
+            <input type="range" id="actCSlider" min="0.01" max="1.0" value="1.0" step="0.01">
+          </div>
+          <div class="act-col" title="Metal activity in an alloy (e.g. Sn in bronze): the target line rotates UP about its 0 K intercept">
+            <div class="act-meta"><span id="actMLabel"><i>a</i><sub>M</sub></span><span id="actMVal">1.00</span></div>
+            <input type="range" id="actMSlider" min="0.01" max="1.0" value="1.0" step="0.01">
+          </div>
+          <div class="act-col" title="Oxide activity in slag (e.g. FeO in fayalite): the target line rotates DOWN about its 0 K intercept">
+            <div class="act-meta"><span id="actMOLabel"><i>a</i><sub>MO</sub></span><span id="actMOVal">1.00</span></div>
+            <input type="range" id="actMOSlider" min="0.01" max="1.0" value="1.0" step="0.01">
+          </div>
+        </div>
+
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:4px; padding-top:2px; border-top:1px dashed #cbd5e1;">
+          <span id="sidebarSlopePill" class="mini-pill" style="flex:1; background:#f1f5f9; color:#334155; border:1px solid #cbd5e1; text-align:center;">Slope: std (&Delta;B = 0.0 J/mol&middot;K)</span>
+          <button id="sidebarActReset" type="button" style="font-size:8px; font-weight:700; padding:1px 5px; border-radius:4px; border:1px solid #cbd5e1; background:#ffffff; color:#475569; cursor:pointer; white-space:nowrap;" title="Reset activities to pure standard state (a = 1)">Reset</button>
+        </div>
+      </div>
+
+      <!-- Nomogram Scales Readout -->
+      <div class="nomo-grid">
+        <div class="nomo-col" style="background:#fef2f2; border:1px solid #fecaca;">
+          <span class="nomo-head" style="color:#dc2626;">Equil. <i>p</i><sub>O<sub>2</sub></sub> (atm)</span>
+          <span class="nomo-val" id="po2Val" style="color:#b91c1c;">--</span>
+        </div>
+        <div class="nomo-col" style="background:#f5f3ff; border:1px solid #ddd6fe;">
+          <span class="nomo-head" style="color:#7c3aed;"><i>p</i><sub>CO</sub> / <i>p</i><sub>CO<sub>2</sub></sub></span>
+          <span class="nomo-val" id="coVal" style="color:#6d28d9;">--</span>
+        </div>
+        <div class="nomo-col" style="background:#f0f9ff; border:1px solid #bae6fd;">
+          <span class="nomo-head" style="color:#0284c7;"><i>p</i><sub>H<sub>2</sub></sub> / <i>p</i><sub>H<sub>2</sub>O</sub></span>
+          <span class="nomo-val" id="h2Val" style="color:#0369a1;">--</span>
+        </div>
+      </div>
+
+      <!-- Toggles Group -->
+      <div class="toggles-group">
+        <label class="toggle-btn" title="Show/hide sightlines from 0 K pivots O, C, and H"><input type="checkbox" id="toggleRays" checked> Rays (O, C, H)</label>
+        <label class="toggle-btn" title="Show/hide melting, boiling, and allotropic transition markers"><input type="checkbox" id="togglePhases" checked> Kinks □ △</label>
+        <label class="toggle-btn" title="Show/hide the 0 K (-273 °C) vertical pivot axis"><input type="checkbox" id="toggleZeroK" checked> 0 K axis</label>
+      </div>
+
+      <!-- Status Panel -->
+      <div class="status-box" id="statusBox">
+        <strong>Reduction Status:</strong> Loading...
+      </div>
+
+      <!-- Reaction Toggles -->
+      <div class="card lines-card">
+        <div class="card-title">
+          <span>Displayed Lines (<span id="activeCount">0</span>/31)</span>
+          <span style="font-size:9.5px; font-weight:normal; color:#64748b;">click: show/hide</span>
+        </div>
+        <div class="reaction-list" id="rxnList"></div>
+      </div>
+    </div>
+
+    <!-- Diagram Viewport -->
+    <div class="diagram-viewport">
+      <div class="canvas-wrap"><canvas id="diagramCanvas" width="760" height="475"></canvas></div>
+      <div class="hover-tooltip" id="hoverTooltip"></div>
+      <div class="mini-bar" id="miniBar">
+        <div class="mini-bar-row">
+          <div style="display:flex; align-items:center; gap:3px; flex-shrink:1; min-width:0;">
+            <span style="font-weight:700; color:#1e293b; white-space:nowrap; display:inline-block; min-width:34px; font-variant-numeric:tabular-nums;"><span id="miniTempC">1150</span> °C</span>
+            <input type="range" id="miniTempSlider" min="0" max="2200" value="1150" step="10" style="width:44px; flex:0 0 44px;">
+            <select id="miniTargetSelect" style="font-size:8.8px; padding:1px 2px; border-radius:4px; border:1px solid #cbd5e1; font-weight:600; background:#fff; width:108px; max-width:108px; min-width:84px; flex-shrink:1;"></select>
+            <span id="ores-gpu-badge-slot" style="display:inline-flex; align-items:center; flex-shrink:0;"></span>
+          </div>
+          <div style="display:flex; align-items:center; gap:2px; flex-shrink:0;">
+            <span class="mini-pill" style="background:#fef2f2; color:#dc2626; border:1px solid #fecaca; min-width:56px;"><i>p</i><sub>O<sub>2</sub></sub>: <span id="miniPO2">--</span></span>
+            <span class="mini-pill" style="background:#f5f3ff; color:#7c3aed; border:1px solid #ddd6fe; min-width:64px;">CO/CO<sub>2</sub>: <span id="miniCO">--</span></span>
+            <span class="mini-pill" style="background:#f0f9ff; color:#0284c7; border:1px solid #bae6fd; min-width:62px;">H<sub>2</sub>/H<sub>2</sub>O: <span id="miniH2">--</span></span>
+            <label style="display:flex; align-items:center; gap:2px; font-weight:600; cursor:pointer; white-space:nowrap;"><input type="checkbox" id="miniRays" checked style="margin:0; width:11px; height:11px;"> Rays</label>
+            <label style="display:flex; align-items:center; gap:2px; font-weight:600; cursor:pointer; white-space:nowrap;"><input type="checkbox" id="miniPhases" checked style="margin:0; width:11px; height:11px;"> Kinks</label>
+          </div>
+        </div>
+        <div class="mini-bar-row" style="border-top:1px dashed #cbd5e1; padding-top:2px;">
+          <div style="display:flex; align-items:center; gap:4px; flex-wrap:nowrap;">
+            <span style="font-weight:700; color:#334155; white-space:nowrap;" title="Adjust chemical activity when a 3rd component (alloying element or slag flux) dilutes the metal or oxide">3rd-Comp:</span>
+            <label style="display:flex; align-items:center; gap:2px; white-space:nowrap; color:#1e40af; font-weight:600;" title="Lowering reactant/metal activity (alloying) rotates line slope UPWARD (steeper)">
+              <span id="miniActMLabel" style="display:inline-block; min-width:48px;"><i>a</i><sub>Cu</sub> (Alloy):</span>
+              <input type="range" id="miniActMSlider" min="0.01" max="1.0" value="1.0" step="0.01" style="width:48px; flex:0 0 48px;">
+              <span id="miniActMVal" style="display:inline-block; min-width:20px; font-family:ui-monospace,monospace; font-weight:700; font-variant-numeric:tabular-nums;">1.00</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:2px; white-space:nowrap; color:#9a3412; font-weight:600;" title="Lowering product/oxide activity (slagging) rotates line slope DOWNWARD (flatter)">
+              <span id="miniActMOLabel" style="display:inline-block; min-width:52px;"><i>a</i><sub>Cu<sub>2</sub>O</sub> (Slag):</span>
+              <input type="range" id="miniActMOSlider" min="0.01" max="1.0" value="1.0" step="0.01" style="width:48px; flex:0 0 48px;">
+              <span id="miniActMOVal" style="display:inline-block; min-width:20px; font-family:ui-monospace,monospace; font-weight:700; font-variant-numeric:tabular-nums;">1.00</span>
+            </label>
+          </div>
+          <div style="display:flex; align-items:center; gap:3px; flex-shrink:0;">
+            <span id="miniSlopePill" class="mini-pill" style="background:#f1f5f9; color:#334155; border:1px solid #cbd5e1; min-width:142px; text-align:center;">Slope: std (&Delta;B = 0.0 J/mol&middot;K)</span>
+            <button id="miniActReset" type="button" style="font-size:8px; font-weight:700; padding:1px 4px; border-radius:4px; border:1px solid #cbd5e1; background:#ffffff; color:#475569; cursor:pointer; white-space:nowrap;" title="Reset activities to pure standard state (a = 1)">Reset</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const DB_REACTIONS = [{"id": "fe", "equation": "2Fe + O2 -> 2FeO", "segments": [{"from": -248.15, "to": 911.66, "intercept": -523.157, "slope": 0.122916}, {"from": 911.66, "to": 1371.0, "intercept": -527.545, "slope": 0.128184}, {"from": 1371.0, "to": 1394.3200000000002, "intercept": -459.71, "slope": 0.086799}, {"from": 1394.3200000000002, "to": 1537.8000000000002, "intercept": -459.846, "slope": 0.086887}, {"from": 1537.8000000000002, "to": 2726.85, "intercept": -482.8, "slope": 0.099709}], "color": "#4b5563", "phases": [{"species": "Fe", "kind": "solid_allotrope", "tempC": 911.7, "from": "s1", "to": "s2"}, {"species": "FeO", "kind": "melting", "tempC": 1371.0, "from": "s", "to": "l"}, {"species": "Fe", "kind": "solid_allotrope", "tempC": 1394.3, "from": "s2", "to": "s1"}, {"species": "Fe", "kind": "melting", "tempC": 1537.8, "from": "s1", "to": "l"}]}, {"id": "purple", "equation": "3/2Fe + O2 -> 1/2Fe3O4", "segments": [{"from": -248.15, "to": 574.97, "intercept": -561.367, "slope": 0.173109}, {"from": 574.97, "to": 911.66, "intercept": -545.111, "slope": 0.149677}, {"from": 911.66, "to": 1394.3200000000002, "intercept": -544.628, "slope": 0.149443}, {"from": 1394.3200000000002, "to": 1537.8000000000002, "intercept": -542.784, "slope": 0.148261}, {"from": 1537.8000000000002, "to": 1596.85, "intercept": -563.258, "slope": 0.159565}, {"from": 1596.85, "to": 2726.85, "intercept": -494.592, "slope": 0.12283}], "color": "#6b21a8", "phases": [{"species": "Fe3O4", "kind": "solid_allotrope", "tempC": 575.0, "from": "s1", "to": "s2"}, {"species": "Fe", "kind": "solid_allotrope", "tempC": 911.7, "from": "s1", "to": "s2"}, {"species": "Fe", "kind": "solid_allotrope", "tempC": 1394.3, "from": "s2", "to": "s1"}, {"species": "Fe", "kind": "melting", "tempC": 1537.8, "from": "s1", "to": "l"}, {"species": "Fe3O4", "kind": "melting", "tempC": 1596.8, "from": "s2", "to": "l"}]}, {"id": "feo_to_fe3o4", "equation": "6FeO + O2 -> 2Fe3O4", "segments": [{"from": -248.15, "to": 574.97, "intercept": -680.075, "slope": 0.33521}, {"from": 574.97, "to": 1371.0, "intercept": -597.314, "slope": 0.214257}, {"from": 1371.0, "to": 1596.85, "intercept": -792.092, "slope": 0.332685}, {"from": 1596.85, "to": 2726.85, "intercept": -530.525, "slope": 0.192406}], "color": "#7c3aed", "phases": [{"species": "Fe3O4", "kind": "solid_allotrope", "tempC": 575.0, "from": "s1", "to": "s2"}, {"species": "FeO", "kind": "melting", "tempC": 1371.0, "from": "s", "to": "l"}, {"species": "Fe3O4", "kind": "melting", "tempC": 1596.8, "from": "s2", "to": "l"}]}, {"id": "cu2o", "equation": "4Cu + O2 -> 2Cu2O", "segments": [{"from": -248.15, "to": 1084.85, "intercept": -336.229, "slope": 0.144272}, {"from": 1084.85, "to": 1247.5, "intercept": -381.957, "slope": 0.177698}, {"from": 1247.5, "to": 2573.01, "intercept": -231.785, "slope": 0.080247}, {"from": 2573.01, "to": 2726.85, "intercept": -1408.329, "slope": 0.492977}], "color": "#ea580c", "phases": [{"species": "Cu", "kind": "melting", "tempC": 1084.8, "from": "s", "to": "l"}, {"species": "Cu2O", "kind": "melting", "tempC": 1247.5, "from": "s", "to": "l"}]}, {"id": "cuo", "equation": "2Cu + O2 -> 2CuO", "segments": [{"from": -248.15, "to": 1084.85, "intercept": -304.073, "slope": 0.17102}, {"from": 1084.85, "to": 1476.85, "intercept": -316.393, "slope": 0.179005}, {"from": 1476.85, "to": 2573.01, "intercept": -197.128, "slope": 0.111513}, {"from": 2573.01, "to": 2628.54, "intercept": -778.895, "slope": 0.315479}, {"from": 2628.54, "to": 2726.85, "intercept": -67.416, "slope": 0.070284}], "color": "#c2410c", "phases": [{"species": "Cu", "kind": "melting", "tempC": 1084.8, "from": "s", "to": "l"}, {"species": "CuO", "kind": "melting", "tempC": 1476.8, "from": "s", "to": "l"}]}, {"id": "cr2o3", "equation": "4/3Cr + O2 -> 2/3Cr2O3", "segments": [{"from": -248.15, "to": 2316.01, "intercept": -747.52, "slope": 0.168004}, {"from": 2316.01, "to": 2671.85, "intercept": -695.771, "slope": 0.149488}, {"from": 2671.85, "to": 2726.85, "intercept": -1154.139, "slope": 0.305133}], "color": "#0d9488", "phases": [{"species": "Cr2O3", "kind": "melting", "tempC": 2316.0, "from": "s", "to": "l"}]}, {"id": "al2o3", "equation": "4/3Al + O2 -> 2/3Al2O3", "segments": [{"from": -248.15, "to": -248.07, "intercept": -1461.322, "slope": 10.045}, {"from": -248.07, "to": -218.2, "intercept": -1299.178, "slope": 3.610236}, {"from": -218.2, "to": 660.3000000000001, "intercept": -1116.279, "slope": 0.207738}, {"from": 660.3000000000001, "to": 2053.87, "intercept": -1124.342, "slope": 0.21738}, {"from": 2053.87, "to": 2520.56, "intercept": -1026.934, "slope": 0.175292}, {"from": 2520.56, "to": 2726.85, "intercept": -1401.935, "slope": 0.309439}], "color": "#9333ea", "phases": [{"species": "Al", "kind": "melting", "tempC": 660.3, "from": "s", "to": "l"}, {"species": "Al2O3", "kind": "melting", "tempC": 2053.9, "from": "s4", "to": "l"}]}, {"id": "mgo", "equation": "2Mg + O2 -> 2MgO", "segments": [{"from": -248.15, "to": 649.85, "intercept": -1198.951, "slope": 0.209654}, {"from": 649.85, "to": 1094.54, "intercept": -1217.606, "slope": 0.231071}, {"from": 1094.54, "to": 2726.85, "intercept": -1452.84, "slope": 0.405214}], "color": "#f97316", "phases": [{"species": "Mg", "kind": "melting", "tempC": 649.9, "from": "s", "to": "l"}, {"species": "Mg", "kind": "boiling", "tempC": 1094.5, "from": "l", "to": "g"}]}, {"id": "cao", "equation": "2Ca + O2 -> 2CaO", "segments": [{"from": -248.15, "to": -190.02999999999997, "intercept": -1258.743, "slope": 0.094508}, {"from": -190.02999999999997, "to": 442.85, "intercept": -1268.94, "slope": 0.208993}, {"from": 442.85, "to": 841.85, "intercept": -1268.354, "slope": 0.207854}, {"from": 841.85, "to": 1502.61, "intercept": -1285.938, "slope": 0.223726}, {"from": 1502.61, "to": 2572.01, "intercept": -1567.407, "slope": 0.382899}, {"from": 2572.01, "to": 2726.85, "intercept": -1389.136, "slope": 0.31986}], "color": "#eab308", "phases": [{"species": "Ca", "kind": "solid_allotrope", "tempC": 442.9, "from": "s1", "to": "s2"}, {"species": "Ca", "kind": "melting", "tempC": 841.9, "from": "s2", "to": "l"}, {"species": "Ca", "kind": "boiling", "tempC": 1502.6, "from": "l", "to": "g"}]}, {"id": "sio2", "equation": "Si + O2 -> SiO2", "segments": [{"from": -248.15, "to": -235.77, "intercept": -1533.918, "slope": 15.448094}, {"from": -235.77, "to": -186.91999999999996, "intercept": -996.404, "slope": 1.216164}, {"from": -186.91999999999996, "to": 574.86, "intercept": -910.383, "slope": 0.181462}, {"from": 574.86, "to": 866.9399999999999, "intercept": -904.981, "slope": 0.174649}, {"from": 866.9399999999999, "to": 1411.85, "intercept": -899.438, "slope": 0.16986}, {"from": 1411.85, "to": 1465.33, "intercept": -947.097, "slope": 0.198075}, {"from": 1465.33, "to": 1722.84, "intercept": -945.529, "slope": 0.197184}, {"from": 1722.84, "to": 2726.85, "intercept": -925.507, "slope": 0.187436}], "color": "#3b82f6", "phases": [{"species": "SiO2", "kind": "solid_allotrope", "tempC": 574.9, "from": "s1", "to": "s2"}, {"species": "SiO2", "kind": "solid_allotrope", "tempC": 866.9, "from": "s2", "to": "s4"}, {"species": "Si", "kind": "melting", "tempC": 1411.8, "from": "s", "to": "l"}, {"species": "SiO2", "kind": "solid_allotrope", "tempC": 1465.3, "from": "s4", "to": "s6"}, {"species": "SiO2", "kind": "melting", "tempC": 1722.8, "from": "s6", "to": "l"}]}, {"id": "sio", "equation": "2Si + O2 -> 2SiO", "segments": [{"from": -248.15, "to": 1411.85, "intercept": -202.764, "slope": -0.166948}, {"from": 1411.85, "to": 2726.85, "intercept": -330.829, "slope": -0.089613}], "color": "#1d4ed8", "phases": [{"species": "Si", "kind": "melting", "tempC": 1411.8, "from": "s", "to": "l"}]}, {"id": "tio2", "equation": "Ti + O2 -> TiO2", "segments": [{"from": -248.15, "to": 892.85, "intercept": -946.359, "slope": 0.184326}, {"from": 892.85, "to": 1665.85, "intercept": -938.963, "slope": 0.176141}, {"from": 1665.85, "to": 1860.72, "intercept": -951.636, "slope": 0.182578}, {"from": 1860.72, "to": 2726.85, "intercept": -900.432, "slope": 0.158731}], "color": "#14b8a6", "phases": [{"species": "Ti", "kind": "solid_allotrope", "tempC": 892.9, "from": "s1", "to": "s2"}, {"species": "Ti", "kind": "melting", "tempC": 1665.8, "from": "s2", "to": "l"}, {"species": "TiO2", "kind": "melting", "tempC": 1860.7, "from": "s1", "to": "l"}]}, {"id": "zno", "equation": "2Zn + O2 -> 2ZnO", "segments": [{"from": -248.15, "to": 419.58, "intercept": -690.033, "slope": 0.178514}, {"from": 419.58, "to": 908.32, "intercept": -712.03, "slope": 0.215762}, {"from": 908.32, "to": 1974.8199999999997, "intercept": -924.59, "slope": 0.397214}, {"from": 1974.8199999999997, "to": 2726.85, "intercept": -778.939, "slope": 0.331854}], "color": "#10b981", "phases": [{"species": "Zn", "kind": "melting", "tempC": 419.6, "from": "s", "to": "l"}, {"species": "Zn", "kind": "boiling", "tempC": 908.3, "from": "l", "to": "g"}, {"species": "ZnO", "kind": "melting", "tempC": 1974.8, "from": "s", "to": "l"}]}, {"id": "nio", "equation": "2Ni + O2 -> 2NiO", "segments": [{"from": -248.15, "to": 1455.1, "intercept": -477.864, "slope": 0.176135}, {"from": 1455.1, "to": 1954.85, "intercept": -497.422, "slope": 0.184912}, {"from": 1954.85, "to": 2726.85, "intercept": -377.007, "slope": 0.130924}], "color": "#64748b", "phases": [{"species": "Ni", "kind": "melting", "tempC": 1455.1, "from": "s", "to": "l"}, {"species": "NiO", "kind": "melting", "tempC": 1954.8, "from": "s", "to": "l"}]}, {"id": "mno", "equation": "2Mn + O2 -> 2MnO", "segments": [{"from": -248.15, "to": 706.85, "intercept": -768.267, "slope": 0.144851}, {"from": 706.85, "to": 1087.85, "intercept": -771.924, "slope": 0.148403}, {"from": 1087.85, "to": 1138.85, "intercept": -776.485, "slope": 0.151759}, {"from": 1138.85, "to": 1245.85, "intercept": -781.061, "slope": 0.154997}, {"from": 1245.85, "to": 1842.0, "intercept": -808.273, "slope": 0.172842}, {"from": 1842.0, "to": 2062.98, "intercept": -702.235, "slope": 0.122748}, {"from": 2062.98, "to": 2726.85, "intercept": -1142.874, "slope": 0.311566}], "color": "#a855f7", "phases": [{"species": "Mn", "kind": "solid_allotrope", "tempC": 706.9, "from": "s1", "to": "s2"}, {"species": "Mn", "kind": "solid_allotrope", "tempC": 1087.8, "from": "s2", "to": "s3"}, {"species": "Mn", "kind": "solid_allotrope", "tempC": 1138.8, "from": "s3", "to": "s4"}, {"species": "Mn", "kind": "melting", "tempC": 1245.8, "from": "s4", "to": "l"}, {"species": "MnO", "kind": "melting", "tempC": 1842.0, "from": "s", "to": "l"}, {"species": "Mn", "kind": "boiling", "tempC": 2063.0, "from": "l", "to": "g"}]}, {"id": "h2", "equation": "2H2 + O2 -> 2H2O", "segments": [{"from": 100.35000000000002, "to": 2726.85, "intercept": -497.758, "slope": 0.113641}], "color": "#3b82f6", "phases": [{"species": "H2O", "kind": "melting", "tempC": 0.0, "from": "s", "to": "l"}, {"species": "H2O", "kind": "boiling", "tempC": 100.4, "from": "l", "to": "g"}]}, {"id": "c_to_co", "equation": "2C + O2 -> 2CO", "segments": [{"from": -248.15, "to": 2726.85, "intercept": -225.652, "slope": -0.172042}], "color": "#2563eb", "phases": []}, {"id": "c_to_co2", "equation": "C + O2 -> CO2", "segments": [{"from": -248.15, "to": 2726.85, "intercept": -394.446, "slope": -0.000877}], "color": "#0284c7", "phases": []}, {"id": "co", "equation": "2CO + O2 -> 2CO2", "segments": [{"from": -248.15, "to": 2726.85, "intercept": -563.241, "slope": 0.170289}], "color": "#7c3aed", "phases": []}, {"id": "pbo", "equation": "2Pb + O2 -> 2PbO", "segments": [{"from": -248.15, "to": 327.45000000000005, "intercept": -436.277, "slope": 0.194711}, {"from": 327.45000000000005, "to": 498.78, "intercept": -441.885, "slope": 0.204411}, {"from": 498.78, "to": 885.85, "intercept": -436.481, "slope": 0.19761}, {"from": 885.85, "to": 1542.06, "intercept": -369.568, "slope": 0.140384}, {"from": 1542.06, "to": 1748.2199999999998, "intercept": 55.402, "slope": -0.094152}, {"from": 1748.2199999999998, "to": 2726.85, "intercept": -309.279, "slope": 0.086024}], "color": "#84cc16", "phases": [{"species": "Pb", "kind": "melting", "tempC": 327.5, "from": "s", "to": "l"}, {"species": "PbO", "kind": "solid_allotrope", "tempC": 498.8, "from": "s1", "to": "s2"}, {"species": "PbO", "kind": "melting", "tempC": 885.9, "from": "s2", "to": "l"}, {"species": "PbO", "kind": "boiling", "tempC": 1542.1, "from": "l", "to": "g"}, {"species": "Pb", "kind": "boiling", "tempC": 1748.2, "from": "l", "to": "g"}]}, {"id": "coo", "equation": "2Co + O2 -> 2CoO", "segments": [{"from": -248.15, "to": 421.84, "intercept": -477.702, "slope": 0.159214}, {"from": 421.84, "to": 1494.84, "intercept": -466.447, "slope": 0.139411}, {"from": 1494.84, "to": 1829.85, "intercept": -495.067, "slope": 0.155736}, {"from": 1829.85, "to": 2726.85, "intercept": -399.984, "slope": 0.110786}], "color": "#6366f1", "phases": [{"species": "Co", "kind": "solid_allotrope", "tempC": 421.8, "from": "s1", "to": "s2"}, {"species": "Co", "kind": "melting", "tempC": 1494.8, "from": "s2", "to": "l"}, {"species": "CoO", "kind": "melting", "tempC": 1829.8, "from": "s", "to": "l"}]}, {"id": "sno2", "equation": "Sn + O2 -> SnO2", "segments": [{"from": -248.15, "to": -218.08999999999995, "intercept": -651.65, "slope": 1.554917}, {"from": -218.08999999999995, "to": 23.410000000000025, "intercept": -577.268, "slope": 0.205594}, {"from": 23.410000000000025, "to": 231.91000000000005, "intercept": -577.566, "slope": 0.205083}, {"from": 231.91000000000005, "to": 1850.01, "intercept": -572.767, "slope": 0.202517}, {"from": 1850.01, "to": 2602.85, "intercept": -496.879, "slope": 0.165496}, {"from": 2602.85, "to": 2726.85, "intercept": -781.504, "slope": 0.264328}], "color": "#06b6d4", "phases": [{"species": "Sn", "kind": "solid_allotrope", "tempC": 23.4, "from": "s2", "to": "s1"}, {"species": "Sn", "kind": "melting", "tempC": 231.9, "from": "s1", "to": "l"}, {"species": "SnO2", "kind": "melting", "tempC": 1850.0, "from": "s", "to": "l"}]}, {"id": "wo2", "equation": "W + O2 -> WO2", "segments": [{"from": -248.15, "to": 2726.85, "intercept": -577.71, "slope": 0.166732}], "color": "#78716c", "phases": []}, {"id": "wo3", "equation": "2/3W + O2 -> 2/3WO3", "segments": [{"from": -248.15, "to": -195.32, "intercept": -589.122, "slope": 0.523828}, {"from": -195.32, "to": -160.21999999999997, "intercept": -565.249, "slope": 0.203149}, {"from": -160.21999999999997, "to": 776.85, "intercept": -560.283, "slope": 0.170591}, {"from": 776.85, "to": 1471.85, "intercept": -547.942, "slope": 0.158021}, {"from": 1471.85, "to": 2726.85, "intercept": -477.934, "slope": 0.118499}], "color": "#57534e", "phases": []}, {"id": "moo2", "equation": "Mo + O2 -> MoO2", "segments": [{"from": -248.15, "to": 2622.85, "intercept": -573.944, "slope": 0.164521}, {"from": 2622.85, "to": 2679.48, "intercept": -546.863, "slope": 0.151275}, {"from": 2679.48, "to": 2726.85, "intercept": -83.74, "slope": -0.005576}], "color": "#a1a1aa", "phases": []}, {"id": "moo3", "equation": "2/3Mo + O2 -> 2/3MoO3", "segments": [{"from": -248.15, "to": 800.85, "intercept": -491.668, "slope": 0.161951}, {"from": 800.85, "to": 2516.01, "intercept": -434.94, "slope": 0.112283}, {"from": 2516.01, "to": 2622.85, "intercept": -246.197, "slope": 0.043697}, {"from": 2622.85, "to": 2726.85, "intercept": -271.761, "slope": 0.052526}], "color": "#71717a", "phases": []}, {"id": "v2o3", "equation": "4/3V + O2 -> 2/3V2O3", "segments": [{"from": -248.15, "to": 1916.85, "intercept": -813.399, "slope": 0.159456}, {"from": 1916.85, "to": 2359.19, "intercept": -814.438, "slope": 0.157636}, {"from": 2359.19, "to": 2726.85, "intercept": -726.286, "slope": 0.124106}], "color": "#d97706", "phases": []}, {"id": "v2o5", "equation": "4/5V + O2 -> 2/5V2O5", "segments": [{"from": -248.15, "to": 669.85, "intercept": -617.045, "slope": 0.168297}, {"from": 669.85, "to": 1916.85, "intercept": -578.91, "slope": 0.128651}, {"from": 1916.85, "to": 2726.85, "intercept": -590.928, "slope": 0.133791}], "color": "#b45309", "phases": []}, {"id": "nb2o5", "equation": "4/5Nb + O2 -> 2/5Nb2O5", "segments": [{"from": -248.15, "to": 1511.85, "intercept": -755.023, "slope": 0.168542}, {"from": 1511.85, "to": 2476.85, "intercept": -686.676, "slope": 0.129484}, {"from": 2476.85, "to": 2726.85, "intercept": -690.725, "slope": 0.130665}], "color": "#0284c7", "phases": []}, {"id": "ta2o5", "equation": "4/5Ta + O2 -> 2/5Ta2O5", "segments": [{"from": -248.15, "to": 1869.85, "intercept": -812.216, "slope": 0.167122}, {"from": 1869.85, "to": 2726.85, "intercept": -730.512, "slope": 0.127175}], "color": "#0369a1", "phases": []}, {"id": "zro2", "equation": "Zr + O2 -> ZrO2", "segments": [{"from": -248.15, "to": -213.30999999999997, "intercept": -1095.69, "slope": 0.194359}, {"from": -213.30999999999997, "to": 861.85, "intercept": -1097.98, "slope": 0.187272}, {"from": 861.85, "to": 1198.85, "intercept": -1094.679, "slope": 0.183813}, {"from": 1198.85, "to": 1851.85, "intercept": -1082.822, "slope": 0.175854}, {"from": 1851.85, "to": 2310.85, "intercept": -1098.706, "slope": 0.18325}, {"from": 2310.85, "to": 2676.85, "intercept": -1090.474, "slope": 0.18006}, {"from": 2676.85, "to": 2726.85, "intercept": -1002.22, "slope": 0.150137}], "color": "#e11d48", "phases": []}];
+
+// Continuity correction. The dataset's per-phase linear fits jump by up to a few kJ where segments meet
+// (+1.85 kJ for 2Fe + O2 -> 2FeO at 912 °C, -19.8 kJ for 6FeO + O2 -> 2Fe3O4 at 575 °C, ...). Physically ΔG°(T) is
+// continuous and only its slope changes at a transition, so the segment containing 1150 °C keeps its dataset
+// intercept and every other segment's intercept is shifted to meet its neighbor at the join (slopes unchanged).
+// All 1150 °C values therefore equal the dataset values; lines only kink at the phase markers.
+const ANCHOR_C = 1150;
+DB_REACTIONS.forEach(r => {
+  const s = r.segments.map(x => ({ ...x }));
+  let k = s.findIndex(x => ANCHOR_C >= x.from && ANCHOR_C <= x.to);
+  if (k < 0) k = 0;
+  for (let i = k + 1; i < s.length; i++) { const T = s[i].from + 273.15; s[i].intercept = s[i - 1].intercept + s[i - 1].slope * T - s[i].slope * T; }
+  for (let i = k - 1; i >= 0; i--) { const T = s[i].to + 273.15; s[i].intercept = s[i + 1].intercept + s[i + 1].slope * T - s[i].slope * T; }
+  r.segments = s;
+});
+// Short on-plot / chip labels (product oxide; reducer lines spelled out)
+const SHORT_LABELS = { fe: 'FeO', purple: 'Fe3O4', feo_to_fe3o4: 'FeO→Fe3O4', c_to_co: 'C→CO', c_to_co2: 'C→CO2', co: 'CO→CO2', h2: 'H2→H2O', sio: 'SiO(g)' };
+const shortLabelText = r => SHORT_LABELS[r.id] || r.equation.split('->')[1].trim().replace(/^[\d/]+/, '');
+
+// Formatting helpers for chemical equations, subscripts, and superscripts
+function formatEqUnicode(eq) {
+  return eq.replace(/->/g, '→');
+}
+function formatEqHTML(eq) {
+  return eq.replace(/->/g, '&rarr;').replace(/([A-Za-z])(\d+)/g, '$1<sub>$2</sub>');
+}
+function formatSpeciesHTML(sp) {
+  return String(sp).replace(/([A-Za-z])(\d+)/g, '$1<sub>$2</sub>');
+}
+function parseEqSegments(eq) {
+  let clean = eq.replace(/->/g, '→');
+  let segs = [];
+  let re = /([A-Za-z])(\d+)/g;
+  let last = 0, m;
+  while ((m = re.exec(clean)) !== null) {
+    if (m.index > last) segs.push({ t: clean.slice(last, m.index) });
+    segs.push({ t: m[1] });
+    segs.push({ sub: m[2] });
+    last = re.lastIndex;
+  }
+  if (last < clean.length) segs.push({ t: clean.slice(last) });
+  return segs;
+}
+function drawFormattedText(ctx, segments, x, y, baseSize = 9.5, weight = 'bold', align = 'left', color = '#0f172a', strokeBg = null) {
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.textAlign = 'left';
+  const family = '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+  let widths = segments.map(seg => {
+    let sz = seg.sub2 ? Math.round(baseSize * 0.62) : ((seg.sub || seg.sup) ? Math.round(baseSize * 0.75) : baseSize);
+    let style = seg.it ? 'italic ' : '';
+    ctx.font = `${style}${weight} ${sz}px ${family}`;
+    return ctx.measureText(seg.t || seg.sub || seg.sub2 || seg.sup || seg.it).width;
+  });
+  let totalW = widths.reduce((a, b) => a + b, 0);
+  let curX = x;
+  if (align === 'center') curX -= totalW / 2;
+  else if (align === 'right') curX -= totalW;
+
+  segments.forEach((seg, idx) => {
+    let sz = seg.sub2 ? Math.round(baseSize * 0.62) : ((seg.sub || seg.sup) ? Math.round(baseSize * 0.75) : baseSize);
+    let style = seg.it ? 'italic ' : '';
+    ctx.font = `${style}${weight} ${sz}px ${family}`;
+    let dy = seg.sub2 ? baseSize * 0.35 : (seg.sub ? baseSize * 0.22 : (seg.sup ? -baseSize * 0.34 : 0));
+    let txt = seg.t || seg.sub || seg.sub2 || seg.sup || seg.it;
+    if (strokeBg) {
+      ctx.strokeStyle = strokeBg;
+      ctx.lineWidth = 3.2;
+      ctx.strokeText(txt, curX, y + dy);
+    }
+    ctx.fillText(txt, curX, y + dy);
+    curX += widths[idx];
+  });
+  ctx.restore();
+  return totalW;
+}
+
+// Exact FactSage 0 K (-273.15 °C) enthalpies for Richardson Nomogram Pivot Points
+// NOTE: every DB_REACTIONS segment is a kelvin fit, ΔG° = A + B·T(K) (A ≈ ΔH°, B ≈ −ΔS°);
+// the segment "from"/"to" bounds are in °C. At 0 K the reducer lines therefore pivot at A.
+const ZERO_K_C = -273.15;
+const toK = TC => TC + 273.15;
+const CO_A = -563.24, CO_B = 0.17029;   // 2CO + O2 -> 2CO2
+const H2_A = -497.76, H2_B = 0.11364;   // 2H2 + O2 -> 2H2O
+const PIVOT_O_G = 0.0;
+const PIVOT_C_G = CO_A;   // ≈ −563 kJ at 0 K
+const PIVOT_H_G = H2_A;   // ≈ −498 kJ at 0 K
+
+// Setup state
+let state = {
+  tempC: 1150,
+  targetId: 'fe',
+  aC: 1.0,
+  aM: 1.0,
+  aMO: 1.0,
+  aCu: 1.0,
+  aFeO: 1.0,
+  showRays: true,
+  rayMode: 'all', // 'all', 'po2', 'gas'
+  showPhases: true,
+  showZeroK: true,
+  preset: 'all',
+  activeMap: {},
+  hoveredRxnId: null,
+  hoveredPhase: null
+};
+
+// URL Query Param Handling
+const urlParams = new URLSearchParams(window.location.search);
+if (urlParams.get('view') === 'diagram') {
+  document.body.classList.add('diagram-only');
+}
+if (urlParams.has('preset')) state.preset = urlParams.get('preset');
+if (urlParams.has('temp')) state.tempC = parseInt(urlParams.get('temp'));
+if (urlParams.has('target')) state.targetId = urlParams.get('target');
+if (urlParams.has('aC')) state.aC = parseFloat(urlParams.get('aC'));
+if (urlParams.has('aM')) state.aM = parseFloat(urlParams.get('aM'));
+if (urlParams.has('aMO')) state.aMO = parseFloat(urlParams.get('aMO'));
+if (urlParams.has('aCu')) {
+  state.aCu = parseFloat(urlParams.get('aCu'));
+  if (!urlParams.has('aM')) state.aM = state.aCu;
+}
+if (urlParams.has('aFeO')) {
+  state.aFeO = parseFloat(urlParams.get('aFeO'));
+  if (!urlParams.has('aMO')) state.aMO = state.aFeO;
+}
+if (urlParams.has('rays')) state.showRays = urlParams.get('rays') === '1' || urlParams.get('rays') === 'true';
+if (urlParams.has('rayMode')) state.rayMode = urlParams.get('rayMode');
+if (urlParams.has('phases')) state.showPhases = urlParams.get('phases') === '1' || urlParams.get('phases') === 'true';
+
+// Presets mapping
+const PRESETS = {
+  pyro: ['fe', 'purple', 'cu2o', 'zno', 'pbo', 'sno2', 'sio2', 'c_to_co', 'co', 'c_to_co2', 'h2'],
+  fe: ['fe', 'purple', 'feo_to_fe3o4', 'c_to_co', 'co', 'c_to_co2', 'h2', 'sio2', 'mno', 'cr2o3'],
+  cu: ['cu2o', 'cuo', 'pbo', 'zno', 'nio', 'sno2', 'coo', 'c_to_co', 'co', 'h2'],
+  light: ['al2o3', 'mgo', 'cao', 'tio2', 'sio2', 'zro2', 'ta2o5', 'c_to_co'],
+  all: DB_REACTIONS.map(r => r.id)
+};
+
+function applyPreset(name) {
+  let ids = PRESETS[name] || PRESETS.all;
+  DB_REACTIONS.forEach(r => { state.activeMap[r.id] = ids.includes(r.id); });
+  document.querySelectorAll('.btn-preset').forEach(b => b.classList.remove('active'));
+  let btn = Array.from(document.querySelectorAll('.btn-preset')).find(b => b.getAttribute('onclick')?.includes(name));
+  if (btn) btn.classList.add('active');
+  updateRxnCheckboxes();
+  update();
+}
+
+// Canvas & Coordinate math
+const canvas = document.getElementById('diagramCanvas');
+const ctx = canvas.getContext('2d');
+
+// Left padding accommodates 0 K axis; Right & Bottom padding accommodate L-shaped perimeter nomograms (pO2, CO/CO2, H2/H2O)
+// Canvas works in CSS pixels (so 9.5 px text really is 9.5 px) with a devicePixelRatio-scaled backing store.
+const padLeft = 80, padRight = 126, padTop = 24, padBottom = 70;
+const NOMO = { colPO2: 4, colCO: 44, colH2: 84, rowPO2: 19, rowCO: 36, rowH2: 53 };   // offsets from the plot's right / bottom edge
+const DPR = Math.max(window.devicePixelRatio || 1, 2);
+let logicalW = 600, logicalH = 450;
+canvas.width = logicalW * DPR;
+canvas.height = logicalH * DPR;
+ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+let graphW = logicalW - padLeft - padRight;
+let graphH = logicalH - padTop - padBottom;
+const minT = 0, maxT = 2200;
+const minG = -1300, maxG = 100; // kJ/mol O2
+
+function syncCanvasAspect() {
+  let rect = canvas.getBoundingClientRect();
+  if (rect.width > 50 && rect.height > 50) {
+    let w = Math.round(rect.width), h = Math.round(rect.height);
+    if (w !== logicalW || h !== logicalH || canvas.width !== w * DPR || canvas.height !== h * DPR) {
+      logicalW = w; logicalH = h;
+      canvas.width = logicalW * DPR;
+      canvas.height = logicalH * DPR;
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      graphW = logicalW - padLeft - padRight;
+      graphH = logicalH - padTop - padBottom;
+      return true;
+    }
+  }
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  graphW = logicalW - padLeft - padRight;
+  graphH = logicalH - padTop - padBottom;
+  return false;
+}
+
+function mapX(T) {
+  return padLeft + ((T - minT) / (maxT - minT)) * graphW;
+}
+function mapY(G) {
+  return padTop + graphH - ((G - minG) / (maxG - minG)) * graphH;
+}
+function unmapX(px) {
+  return minT + ((px - padLeft) / graphW) * (maxT - minT);
+}
+function unmapY(py) {
+  return minG + ((padTop + graphH - py) / graphH) * (maxG - minG);
+}
+
+// Parse stoichiometric coefficients for nuR R + O2 -> nuP P
+function parseCoef(str) {
+  if (!str) return 1;
+  if (str.includes('/')) {
+    let parts = str.split('/').map(Number);
+    return parts[0] / parts[1];
+  }
+  return parseFloat(str) || 1;
+}
+function getStoich(rxn) {
+  if (rxn._stoich) return rxn._stoich;
+  let m = rxn.equation.match(/^(\d+(?:\/\d+)?)?\s*([A-Za-z0-9]+)\s*\+\s*O2\s*->\s*(\d+(?:\/\d+)?)?\s*([A-Za-z0-9]+)$/);
+  if (m) {
+    rxn._stoich = { nuR: parseCoef(m[1]), spR: m[2], nuP: parseCoef(m[3]), spP: m[4] };
+  } else {
+    rxn._stoich = { nuR: 2, spR: 'M', nuP: 2, spP: 'MO' };
+  }
+  return rxn._stoich;
+}
+
+// Evaluate standard FactSage Gibbs free energy (a = 1)
+function getSegmentAt(rxn, TC) {
+  let seg = rxn.segments.find(s => TC >= s.from && TC <= s.to);
+  if (!seg) {
+    if (TC < rxn.segments[0].from) seg = rxn.segments[0];
+    else seg = rxn.segments[rxn.segments.length - 1];
+  }
+  return seg;
+}
+function evalGStd(rxn, TC) {
+  let seg = getSegmentAt(rxn, TC);
+  return seg.intercept + seg.slope * toK(TC);   // kelvin fit: A + B·T(K)
+}
+
+// Reducer (gas/carbon) lines: their "reactant/product" are gases or graphite, not alloy/slag
+const GAS_LINE_IDS = ['h2', 'co'];
+const CARBON_LINE_IDS = ['c_to_co', 'c_to_co2'];
+function isCarbonTarget() { return CARBON_LINE_IDS.includes(state.targetId); }
+function activityLabels(rxn) {
+  let st = getStoich(rxn);
+  let r = formatSpeciesHTML(st.spR), p = formatSpeciesHTML(st.spP);
+  if (GAS_LINE_IDS.includes(rxn.id)) return { m: `<i>p</i><sub>${r}</sub> (gas):`, mo: `<i>p</i><sub>${p}</sub> (gas):`, mPure: '1 atm', moPure: '1 atm' };
+  if (CARBON_LINE_IDS.includes(rxn.id)) return { m: `<i>a</i><sub>C</sub> (graph.):`, mo: `<i>p</i><sub>${p}</sub> (gas):`, mPure: 'Pure C', moPure: '1 atm' };
+  return { m: `<i>a</i><sub>${r}</sub> (Alloy):`, mo: `<i>a</i><sub>${p}</sub> (Slag):`, mPure: `Pure ${st.spR}`, moPure: `Pure ${st.spP}` };
+}
+
+// Compute slope shift d(Delta G)/dT = R * ln(a_MO^nuP / a_M^nuR) in kJ/(mol*K)
+function getSlopeShiftKJ(rxn) {
+  let R = 0.00831446; // kJ/(mol K)
+  let st = getStoich(rxn);
+  let dSlope = 0;
+  if (rxn.id === state.targetId) {
+    // For carbon lines the reactant activity is a_C (handled below), so skip a_M to avoid double-counting
+    if (!CARBON_LINE_IDS.includes(rxn.id)) dSlope += -st.nuR * R * Math.log(state.aM);
+    dSlope += st.nuP * R * Math.log(state.aMO);
+  } else {
+    if (rxn.id === 'cu2o' && state.aCu !== 1.0) dSlope += -4 * R * Math.log(state.aCu);
+    if (rxn.id === 'fe' && state.aFeO !== 1.0) dSlope += 2 * R * Math.log(state.aFeO);
+  }
+  if (rxn.id === 'c_to_co' && state.aC !== 1.0) {
+    dSlope += -2 * R * Math.log(state.aC);
+  } else if (rxn.id === 'c_to_co2' && state.aC !== 1.0) {
+    dSlope += -1 * R * Math.log(state.aC);
+  }
+  return dSlope;
+}
+
+// Evaluate activity-shifted Gibbs free energy: Delta G(T) = Delta G°(T) + T_K * dSlope
+function evalG(rxn, TC) {
+  let dG_std = evalGStd(rxn, TC);
+  let TK = TC + 273.15;
+  return dG_std + TK * getSlopeShiftKJ(rxn);
+}
+
+function hasActivityShift(rxn) {
+  return Math.abs(getSlopeShiftKJ(rxn)) > 1e-6;
+}
+
+function drawGrid() {
+  syncCanvasAspect();
+  ctx.clearRect(0, 0, logicalW, logicalH);
+
+  // Subtle background for 0 K to 0 °C cryogenics zone
+  let xZeroK = mapX(ZERO_K_C);
+  if (state.showZeroK) {
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(xZeroK, padTop, padLeft - xZeroK, graphH);
+  }
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(padLeft, padTop, graphW, graphH);
+
+  ctx.strokeStyle = '#f1f5f9';
+  ctx.lineWidth = 1;
+  ctx.font = '9.5px -apple-system, sans-serif';
+  ctx.fillStyle = '#64748b';
+
+  // Horizontal Grid Lines (Delta G)
+  for (let g = minG; g <= maxG; g += 100) {
+    let y = mapY(g);
+    ctx.beginPath();
+    ctx.strokeStyle = g === 0 ? '#cbd5e1' : '#f1f5f9';
+    ctx.lineWidth = g === 0 ? 1.2 : 1;
+    ctx.moveTo(padLeft, y);
+    ctx.lineTo(padLeft + graphW, y);
+    ctx.stroke();
+
+    // skip tick labels that would collide with the 0 K pivot labels (O, H, C)
+    if (state.showZeroK && [PIVOT_O_G, PIVOT_H_G, PIVOT_C_G].some(p => Math.abs(mapY(p) - y) < 10)) continue;
+    ctx.textAlign = 'right';
+    ctx.fillText(String(g).replace('-', '−'), padLeft - 5, y + 3);
+  }
+  ctx.strokeStyle = '#f1f5f9';
+  ctx.lineWidth = 1;
+
+  // Vertical Grid Lines (Temperature °C)
+  for (let t = minT; t <= maxT; t += 200) {
+    let x = mapX(t);
+    ctx.beginPath();
+    ctx.moveTo(x, padTop);
+    ctx.lineTo(x, padTop + graphH);
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.fillText(t + '°', x, padTop + graphH + 11);
+  }
+
+  // Temperature X-Axis Title on left of 0° tick
+  drawFormattedText(ctx, [
+    { it: 'T' },
+    { t: ' (°C):' }
+  ], padLeft - 14, padTop + graphH + 11, 9.2, 'bold', 'right', '#0f172a');
+
+  // Top Kelvin scale ticks
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '9.5px -apple-system, sans-serif';
+  for (let t = 0; t <= maxT; t += 400) {
+    let x = mapX(t);
+    ctx.textAlign = 'center';
+    ctx.fillText(Math.round(t + 273.15) + ' K', x, padTop - 6);
+  }
+
+  // 0 K Axis on the left for Pivot Points O, H, C
+  if (state.showZeroK) {
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 2]);
+    ctx.beginPath();
+    ctx.moveTo(xZeroK, padTop);
+    ctx.lineTo(xZeroK, padTop + graphH);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#64748b';
+    ctx.font = 'bold 9.5px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('0 K', xZeroK, padTop - 6);
+  }
+
+  // Main Plot Frame
+  ctx.strokeStyle = '#64748b';
+  ctx.lineWidth = 1.4;
+  ctx.strokeRect(padLeft, padTop, graphW, graphH);
+
+  // Y-Axis Label
+  ctx.save();
+  ctx.translate(12, padTop + graphH / 2);
+  ctx.rotate(-Math.PI / 2);
+  drawFormattedText(ctx, [
+    { t: 'Standard Free Energy  Δ' },
+    { it: 'G' },
+    { t: '° (kJ / mol O' },
+    { sub: '2' },
+    { t: ')' }
+  ], 0, 0, 10.5, 'bold', 'center', '#0f172a');
+  ctx.restore();
+
+  // Phase Legend Badge in bottom-left inside plot
+  legendBox = null;
+  if (state.showPhases) {
+    let lx = padLeft + 6, ly = padTop + graphH - 22;
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 1;
+    ctx.fillRect(lx, ly, 214, 17);
+    ctx.strokeRect(lx, ly, 214, 17);
+    legendBox = { x1: lx, x2: lx + 214, y1: ly, y2: ly + 17 };
+
+    // Melting square
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#0f172a';
+    ctx.fillRect(lx + 6, ly + 5, 6, 6);
+    ctx.strokeRect(lx + 6, ly + 5, 6, 6);
+    drawFormattedText(ctx, [
+      { t: 'Melting (' },
+      { it: 'T' },
+      { sub: 'm' },
+      { t: ')' }
+    ], lx + 15, ly + 12, 9.5, '600', 'left', '#334155');
+
+    // Boiling triangle
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(lx + 88, ly + 4);
+    ctx.lineTo(lx + 92, ly + 11);
+    ctx.lineTo(lx + 84, ly + 11);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    drawFormattedText(ctx, [
+      { t: 'Boiling (' },
+      { it: 'T' },
+      { sub: 'b' },
+      { t: ')' }
+    ], lx + 96, ly + 12, 9.5, '600', 'left', '#334155');
+
+    // Allotrope circle
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(lx + 160, ly + 8.5, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    drawFormattedText(ctx, [{ t: 'Allotrope' }], lx + 166, ly + 12, 9.5, '600', 'left', '#334155');
+  }
+
+  drawNomogramScales();
+}
+
+function drawNomogramScales() {
+  let xZeroK = mapX(ZERO_K_C);
+  let rightX = padLeft + graphW;
+  let bottomY = padTop + graphH;
+  let colPO2 = rightX + NOMO.colPO2;
+  let colCO  = rightX + NOMO.colCO;
+  let colH2  = rightX + NOMO.colH2;
+  let rowPO2 = bottomY + NOMO.rowPO2;
+  let rowCO  = bottomY + NOMO.rowCO;
+  let rowH2  = bottomY + NOMO.rowH2;
+  let usedBottom = {};   // per scale row: occupied [left, right] intervals (skip overlapping labels)
+  const bottomLabel = (key, segs, x, y, col) => {
+    ctx.font = '600 9px -apple-system, sans-serif';
+    let w = ctx.measureText(segs.map(s => s.t || s.sup || '').join('')).width;
+    const l = x - w / 2 - 3, r = x + w / 2 + 3;
+    if (r > colPO2 - 2) return false;
+    usedBottom[key] = usedBottom[key] || [];
+    if (usedBottom[key].some(([a, b]) => !(r < a || l > b))) return false;
+    usedBottom[key].push([l, r]);
+    drawFormattedText(ctx, segs, x, y, 9, '600', 'center', col);
+    return true;
+  };
+  let TK_max = maxT + 273.15;
+  let R = 0.00831446;
+
+  // Draw the 3 L-shaped perimeter scale spines (horizontal along bottom x-axis + vertical along right margin)
+  const scales = [
+    { x: colPO2, y: rowPO2, col: '#dc2626', segs: [{ it: 'p' }, { sub: 'O' }, { sub2: '2' }], shortSegs: [{ it: 'p' }, { sub: 'O' }, { sub2: '2' }, { t: ':' }], active: state.rayMode === 'all' || state.rayMode === 'po2' },
+    { x: colCO,  y: rowCO,  col: '#7c3aed', segs: [{ t: 'CO/CO' }, { sub: '2' }], shortSegs: [{ t: 'CO/CO' }, { sub: '2' }, { t: ':' }], active: state.rayMode === 'all' || state.rayMode === 'gas' },
+    { x: colH2,  y: rowH2,  col: '#0284c7', segs: [{ t: 'H' }, { sub: '2' }, { t: '/H' }, { sub: '2' }, { t: 'O' }], shortSegs: [{ t: 'H' }, { sub: '2' }, { t: '/H' }, { sub: '2' }, { t: 'O:' }], active: state.rayMode === 'all' || state.rayMode === 'gas' }
+  ];
+
+  scales.forEach(s => {
+    ctx.save();
+    ctx.globalAlpha = s.active ? 1.0 : 0.35;
+    ctx.strokeStyle = s.col;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    // Horizontal bottom spine along x-axis turning upward into vertical right spine
+    ctx.moveTo(padLeft, s.y);
+    ctx.lineTo(s.x, s.y);
+    ctx.lineTo(s.x, padTop);
+    ctx.stroke();
+
+    // Top header above vertical spine
+    drawFormattedText(ctx, s.segs, s.x - 2, padTop - 6, 9.5, 'bold', 'left', s.col);
+    // Left header alongside horizontal x-axis spine
+    drawFormattedText(ctx, s.shortSegs, padLeft - 5, s.y + 3, 9.5, 'bold', 'right', s.col);
+    ctx.restore();
+  });
+
+  // 1. pO2 ticks along vertical colPO2 and horizontal rowPO2
+  ctx.save();
+  ctx.globalAlpha = (state.rayMode === 'all' || state.rayMode === 'po2') ? 1.0 : 0.35;
+  ctx.strokeStyle = '#dc2626';
+  [0, -4, -8, -12, -16, -20, -24, -28].forEach(exp => {
+    let G = R * TK_max * Math.log(10) * exp;
+    let slope = (mapY(G) - mapY(PIVOT_O_G)) / (rightX - xZeroK);
+    let y = mapY(PIVOT_O_G) + slope * (colPO2 - xZeroK);
+    if (y >= padTop + 4 && y <= rowPO2 - 6) {
+      ctx.beginPath();
+      ctx.moveTo(colPO2, y);
+      ctx.lineTo(colPO2 + 3, y);
+      ctx.stroke();
+      drawFormattedText(ctx, [{ t: '10' }, { sup: String(exp).replace('-', '−') }], colPO2 + 4, y + 3, 9.5, '600', 'left', '#dc2626');
+    }
+  });
+  [-30, -34, -40, -50, -60, -80, -100, -140].forEach(exp => {
+    let G = R * TK_max * Math.log(10) * exp;
+    let slope = (mapY(G) - mapY(PIVOT_O_G)) / (rightX - xZeroK);
+    let x = xZeroK + (rowPO2 - mapY(PIVOT_O_G)) / slope;
+    if (x >= padLeft + 8 && x <= colPO2 - 14) {
+      ctx.beginPath();
+      ctx.moveTo(x, rowPO2);
+      ctx.lineTo(x, rowPO2 + 3);
+      ctx.stroke();
+      bottomLabel('po2', [{ t: '10' }, { sup: String(exp).replace('-', '−') }], x, rowPO2 + 12, '#dc2626');
+    }
+  });
+  ctx.restore();
+
+  // 2. CO/CO2 ticks along vertical colCO and horizontal rowCO
+  ctx.save();
+  ctx.globalAlpha = (state.rayMode === 'all' || state.rayMode === 'gas') ? 1.0 : 0.35;
+  ctx.strokeStyle = '#7c3aed';
+  let lastCoY = -1e9;
+  [-6, -4, -2, -1, 0, 1, 2, 4, 6, 8, 10].forEach(exp => {
+    let G_at_maxT = (CO_A + CO_B * TK_max) - 2 * R * TK_max * Math.log(10) * exp;
+    let slope = (mapY(G_at_maxT) - mapY(PIVOT_C_G)) / (rightX - xZeroK);
+    let y = mapY(PIVOT_C_G) + slope * (colCO - xZeroK);
+    if (y >= padTop + 4 && y <= rowCO - 6 && y - lastCoY >= 11) {
+      lastCoY = y;
+      ctx.beginPath();
+      ctx.moveTo(colCO, y);
+      ctx.lineTo(colCO + 3, y);
+      ctx.stroke();
+      let segs = exp === 0 ? [{ t: '1' }] : [{ t: '10' }, { sup: String(exp).replace('-', '−') }];
+      drawFormattedText(ctx, segs, colCO + 4, y + 3, 9.5, '600', 'left', '#7c3aed');
+    }
+  });
+  [12, 14, 16, 20, 25, 30, 40, 60].forEach(exp => {
+    let G_at_maxT = (CO_A + CO_B * TK_max) - 2 * R * TK_max * Math.log(10) * exp;
+    let slope = (mapY(G_at_maxT) - mapY(PIVOT_C_G)) / (rightX - xZeroK);
+    let x = xZeroK + (rowCO - mapY(PIVOT_C_G)) / slope;
+    if (x >= padLeft + 8 && x <= colCO - 8) {
+      ctx.beginPath();
+      ctx.moveTo(x, rowCO);
+      ctx.lineTo(x, rowCO + 3);
+      ctx.stroke();
+      bottomLabel('co', [{ t: '10' }, { sup: String(exp) }], x, rowCO + 12, '#7c3aed');
+    }
+  });
+  ctx.restore();
+
+  // 3. H2/H2O ticks along vertical colH2 and horizontal rowH2
+  ctx.save();
+  ctx.globalAlpha = (state.rayMode === 'all' || state.rayMode === 'gas') ? 1.0 : 0.35;
+  ctx.strokeStyle = '#0284c7';
+  let lastH2Y = -1e9;
+  [-6, -4, -2, -1, 0, 1, 2, 4, 6, 8, 10].forEach(exp => {
+    let G_at_maxT = (H2_A + H2_B * TK_max) - 2 * R * TK_max * Math.log(10) * exp;
+    let slope = (mapY(G_at_maxT) - mapY(PIVOT_H_G)) / (rightX - xZeroK);
+    let y = mapY(PIVOT_H_G) + slope * (colH2 - xZeroK);
+    if (y >= padTop + 4 && y <= rowH2 - 6 && y - lastH2Y >= 11) {
+      lastH2Y = y;
+      ctx.beginPath();
+      ctx.moveTo(colH2, y);
+      ctx.lineTo(colH2 + 3, y);
+      ctx.stroke();
+      let segs = exp === 0 ? [{ t: '1' }] : [{ t: '10' }, { sup: String(exp).replace('-', '−') }];
+      drawFormattedText(ctx, segs, colH2 + 4, y + 3, 9.5, '600', 'left', '#0284c7');
+    }
+  });
+  [12, 14, 16, 20, 25, 30, 40, 60].forEach(exp => {
+    let G_at_maxT = (H2_A + H2_B * TK_max) - 2 * R * TK_max * Math.log(10) * exp;
+    let slope = (mapY(G_at_maxT) - mapY(PIVOT_H_G)) / (rightX - xZeroK);
+    let x = xZeroK + (rowH2 - mapY(PIVOT_H_G)) / slope;
+    if (x >= padLeft + 8 && x <= colH2 - 8) {
+      ctx.beginPath();
+      ctx.moveTo(x, rowH2);
+      ctx.lineTo(x, rowH2 + 3);
+      ctx.stroke();
+      bottomLabel('h2', [{ t: '10' }, { sup: String(exp) }], x, rowH2 + 12, '#0284c7');
+    }
+  });
+  ctx.restore();
+
+  // Draw Pivot Points O, H, C on the 0 K axis
+  if (state.showZeroK) {
+    function drawPivot(x, y, tag, sub, col, active) {
+      ctx.save();
+      ctx.globalAlpha = active ? 1.0 : 0.4;
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.font = 'bold 9.5px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(tag, x + 6, y + 3);
+      ctx.restore();
+    }
+    drawPivot(xZeroK, mapY(PIVOT_O_G), 'O (0 kJ)', 'pO₂', '#dc2626', state.rayMode === 'all' || state.rayMode === 'po2');
+    drawPivot(xZeroK, mapY(PIVOT_H_G), 'H (−498)', 'H₂/H₂O', '#0284c7', state.rayMode === 'all' || state.rayMode === 'gas');
+    drawPivot(xZeroK, mapY(PIVOT_C_G), 'C (−563)', 'CO/CO₂', '#7c3aed', state.rayMode === 'all' || state.rayMode === 'gas');
+  }
+}
+
+let placedLabelBoxes = [];
+let labelRequests = [];
+let legendBox = null;
+let calloutBoxes = [];
+// Placement priority for on-plot labels (target and hovered line always first; the rest are shown when they fit,
+// otherwise hover the line or its chip to identify it)
+const LABEL_PRIORITY = ['c_to_co', 'co', 'h2', 'c_to_co2', 'cu2o', 'fe', 'sio2', 'zno', 'pbo', 'sno2', 'purple', 'feo_to_fe3o4',
+  'al2o3', 'cao', 'mgo', 'tio2', 'cr2o3', 'mno', 'nio', 'coo', 'cuo', 'zro2', 'wo2', 'wo3', 'moo2', 'moo3', 'v2o3', 'v2o5', 'nb2o5', 'ta2o5', 'sio'];
+function measureSegs(segs, size, weight) {
+  let w = 0;
+  segs.forEach(seg => {
+    let sz = seg.sub2 ? Math.round(size * 0.62) : ((seg.sub || seg.sup) ? Math.round(size * 0.75) : size);
+    ctx.font = `${seg.it ? 'italic ' : ''}${weight} ${sz}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+    w += ctx.measureText(seg.t || seg.sub || seg.sub2 || seg.sup || seg.it).width;
+  });
+  return w;
+}
+function placeLabels() {
+  const rank = r => r.isTarget ? -2 : (r.isHovered ? -1 : (LABEL_PRIORITY.indexOf(r.rxn.id) + 1 || 99));
+  const reqs = labelRequests.slice().sort((a, b) => rank(a) - rank(b));
+  const boxes = [];
+  if (legendBox) boxes.push(legendBox);
+  calloutBoxes.forEach(b => boxes.push(b));
+  const x0 = padLeft + 2, x1 = padLeft + graphW - 2, y0 = padTop + 2, y1 = padTop + graphH - 2;
+  const free = b => b.x1 >= x0 && b.x2 <= x1 && b.y1 >= y0 && b.y2 <= y1 && !boxes.some(o => !(b.x2 < o.x1 || b.x1 > o.x2 || b.y2 < o.y1 || b.y1 > o.y2));
+  // the target's operating point must stay visible
+  const tRx = DB_REACTIONS.find(r => r.id === state.targetId);
+  if (tRx) { const tx = mapX(state.tempC), ty = mapY(evalG(tRx, state.tempC)); boxes.push({ x1: tx - 8, x2: tx + 8, y1: ty - 8, y2: ty + 8 }); }
+  reqs.forEach(req => {
+    const { rxn, isTarget, isHovered, shifted } = req;
+    let segs = isTarget ? parseEqSegments(rxn.equation) : parseEqSegments(shortLabelText(rxn));
+    if (isTarget && shifted) {
+      let dSlopeJ = getSlopeShiftKJ(rxn) * 1000;
+      segs = segs.concat([{ t: ` (a≠1, Δslope ${dSlopeJ >= 0 ? '+' : '−'}${Math.abs(dSlopeJ).toFixed(1)} J/K; dashed: a = 1)` }]);
+    }
+    const size = isTarget ? 10.5 : (isHovered ? 10.5 : 9.5);
+    const weight = (isTarget || isHovered) ? 'bold' : '600';
+    const w = measureSegs(segs, size, weight);
+    const cands = [];
+    for (let T = maxT - 12; T >= 60; T -= 45) cands.push(T);
+    let done = false;
+    for (const T of cands) {
+      const px = mapX(T), py = mapY(evalG(rxn, T));
+      for (const [dy, align] of [[-4, 'right'], [12, 'right'], [-4, 'left'], [12, 'left']]) {
+        const bx1 = align === 'right' ? px - 2 - w : px + 2, bx2 = bx1 + w;
+        const b = { x1: bx1 - 1, x2: bx2 + 1, y1: py + dy - size + 1, y2: py + dy + 3 };
+        if (!free(b)) continue;
+        boxes.push(b);
+        drawFormattedText(ctx, segs, align === 'right' ? px - 2 : px + 2, py + dy, size, weight, align, rxn.color, 'rgba(255, 255, 255, 0.92)');
+        done = true;
+        break;
+      }
+      if (done) break;
+    }
+  });
+}
+
+function drawCurve(rxn) {
+  let isTarget = rxn.id === state.targetId;
+  let isHovered = rxn.id === state.hoveredRxnId;
+  let shifted = hasActivityShift(rxn);
+  let lineAlpha = isTarget ? 1.0 : 0.5;
+
+  // If target is activity-shifted and 0 K axis is shown, draw the 0 K enthalpy pivot fan in the cryogenic zone
+  if (shifted && isTarget && state.showZeroK) {
+    let seg0 = getSegmentAt(rxn, 0);
+    let g0K = seg0.intercept;   // kelvin fit A + B·T(K) at T = 0 K
+    let x0K = mapX(ZERO_K_C);
+    let y0K = mapY(g0K);
+    let x0C = mapX(0);
+    let yStd0C = mapY(evalGStd(rxn, 0));
+    let yShift0C = mapY(evalG(rxn, 0));
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x0K - 6, padTop, padLeft - x0K + 6, graphH);
+    ctx.clip();
+
+    // Dashed std fan line from 0 K to 0 °C
+    ctx.strokeStyle = rxn.color;
+    ctx.globalAlpha = 0.45;
+    ctx.lineWidth = 1.3;
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(x0K, y0K);
+    ctx.lineTo(x0C, yStd0C);
+    ctx.stroke();
+
+    // Dotted shifted fan line from 0 K to 0 °C
+    ctx.globalAlpha = 0.85;
+    ctx.lineWidth = 2.0;
+    ctx.setLineDash([2, 2]);
+    ctx.beginPath();
+    ctx.moveTo(x0K, y0K);
+    ctx.lineTo(x0C, yShift0C);
+    ctx.stroke();
+
+    // 0 K enthalpy hinge dot
+    if (y0K >= padTop && y0K <= padTop + graphH) {
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1.0;
+      ctx.fillStyle = rxn.color;
+      ctx.beginPath();
+      ctx.arc(x0K, y0K, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(padLeft, padTop, graphW, graphH);
+  ctx.clip();
+
+  // If activity-shifted, first draw the dashed standard-state (a = 1) reference curve
+  if (shifted) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.strokeStyle = rxn.color;
+    ctx.globalAlpha = isTarget ? 0.55 : 0.28;
+    ctx.lineWidth = isTarget ? 1.8 : 1.3;
+    ctx.setLineDash([4, 3]);
+    for (let t = minT; t <= maxT; t += 20) {
+      let x = mapX(t);
+      let y = mapY(evalGStd(rxn, t));
+      if (t === minT) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.strokeStyle = rxn.color;
+  ctx.globalAlpha = lineAlpha;
+  ctx.lineWidth = isTarget ? 3.4 : (isHovered ? 2.5 : 1.65);
+  if (rxn.id === 'co') ctx.setLineDash([5, 3]);
+  else if (rxn.id === 'c_to_co2') ctx.setLineDash([2, 2]);
+  else ctx.setLineDash([]);
+
+  for (let t = minT; t <= maxT; t += 15) {
+    let x = mapX(t);
+    let y = mapY(evalG(rxn, t));
+    if (t === minT) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  // Draw Phase Kinks (□ melting, △ boiling, ○ allotropic)
+  if (state.showPhases && rxn.phases && rxn.phases.length > 0) {
+    rxn.phases.forEach(ph => {
+      let tC = ph.tempC;
+      if (tC >= minT && tC <= maxT) {
+        let x = mapX(tC);
+        let y = mapY(evalG(rxn, tC));
+        if (x >= padLeft && x <= padLeft + graphW && y >= padTop && y <= padTop + graphH) {
+          ctx.save();
+          ctx.globalAlpha = lineAlpha;
+          ctx.fillStyle = ph.kind === 'boiling' ? '#fef08a' : '#ffffff';
+          ctx.strokeStyle = rxn.color;
+          ctx.lineWidth = isTarget ? 1.8 : 1.3;
+          if (ph.kind === 'melting') {
+            ctx.fillRect(x - 3.5, y - 3.5, 7, 7);
+            ctx.strokeRect(x - 3.5, y - 3.5, 7, 7);
+          } else if (ph.kind === 'boiling') {
+            ctx.beginPath();
+            ctx.moveTo(x, y - 5);
+            ctx.lineTo(x + 4.5, y + 3.5);
+            ctx.lineTo(x - 4.5, y + 3.5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          } else {
+            ctx.beginPath();
+            ctx.arc(x, y, 3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+      }
+    });
+  }
+
+  // Labels are placed after all curves are drawn (see placeLabels) so they can avoid each other
+  labelRequests.push({ rxn, isTarget, isHovered, shifted });
+
+  ctx.restore(); // end clip
+}
+
+function fmtExpHTML(logVal) {
+  return `10<sup>${logVal.toFixed(1).replace('-', '&minus;')}</sup>`;
+}
+
+function update() {
+  let T = state.tempC;
+  let TK = T + 273.15;
+  let R = 8.31446; // J/(mol K)
+
+  let targetRxn = DB_REACTIONS.find(r => r.id === state.targetId) || DB_REACTIONS[0];
+  let st = getStoich(targetRxn);
+
+  document.getElementById('tempCVal').innerText = T;
+  document.getElementById('tempKVal').innerText = Math.round(TK);
+  document.getElementById('miniTempC').innerText = T;
+  document.getElementById('tempSlider').value = T;
+  document.getElementById('miniTempSlider').value = T;
+
+  let actLab = activityLabels(targetRxn);
+  let aMShown = isCarbonTarget() ? state.aC : state.aM;   // carbon lines: reactant activity is a_C
+  const stripTag = s => s.replace(/\s*\([^)]*\):?\s*$/, '');
+  document.getElementById('actCVal').innerText = state.aC.toFixed(2);
+  document.getElementById('actCSlider').value = state.aC;
+  document.getElementById('actMLabel').innerHTML = stripTag(actLab.m);
+  document.getElementById('actMOLabel').innerHTML = stripTag(actLab.mo);
+  document.getElementById('actMVal').innerText = aMShown.toFixed(2);
+  document.getElementById('actMSlider').value = aMShown;
+  document.getElementById('actMOVal').innerText = state.aMO.toFixed(2);
+  document.getElementById('actMOSlider').value = state.aMO;
+
+  // Sync miniBar 3rd-component activity sliders and species labels
+  let miniActMSlider = document.getElementById('miniActMSlider');
+  let miniActMOSlider = document.getElementById('miniActMOSlider');
+  if (miniActMSlider) miniActMSlider.value = aMShown;
+  if (miniActMOSlider) miniActMOSlider.value = state.aMO;
+  let miniActMVal = document.getElementById('miniActMVal');
+  let miniActMOVal = document.getElementById('miniActMOVal');
+  if (miniActMVal) miniActMVal.innerText = aMShown.toFixed(2);
+  if (miniActMOVal) miniActMOVal.innerText = state.aMO.toFixed(2);
+  let miniActMLabel = document.getElementById('miniActMLabel');
+  let miniActMOLabel = document.getElementById('miniActMOLabel');
+  if (miniActMLabel) miniActMLabel.innerHTML = actLab.m;
+  if (miniActMOLabel) miniActMOLabel.innerHTML = actLab.mo;
+
+  let dSlopeJ = getSlopeShiftKJ(targetRxn) * 1000; // J/(mol*K)
+  let dGShift = TK * getSlopeShiftKJ(targetRxn); // kJ/mol O2
+  [document.getElementById('miniSlopePill'), document.getElementById('sidebarSlopePill')].forEach(pill => {
+    if (!pill) return;
+    if (Math.abs(dSlopeJ) < 0.05) {
+      pill.innerHTML = `Slope: std (&Delta;B = 0.0 J/mol&middot;K)`;
+      pill.style.background = '#f1f5f9';
+      pill.style.color = '#334155';
+      pill.style.borderColor = '#cbd5e1';
+    } else if (dSlopeJ > 0) {
+      pill.innerHTML = `Slope &uarr; +${dSlopeJ.toFixed(1)} J/K (&Delta;<i>G</i> +${dGShift.toFixed(1)} kJ)`;
+      pill.style.background = '#eff6ff';
+      pill.style.color = '#1d4ed8';
+      pill.style.borderColor = '#93c5fd';
+    } else {
+      pill.innerHTML = `Slope &darr; &minus;${Math.abs(dSlopeJ).toFixed(1)} J/K (&Delta;<i>G</i> &minus;${Math.abs(dGShift).toFixed(1)} kJ)`;
+      pill.style.background = '#fff7ed';
+      pill.style.color = '#c2410c';
+      pill.style.borderColor = '#fdba74';
+    }
+  });
+
+  document.getElementById('toggleRays').checked = state.showRays;
+  document.getElementById('miniRays').checked = state.showRays;
+  document.getElementById('togglePhases').checked = state.showPhases;
+  document.getElementById('miniPhases').checked = state.showPhases;
+  document.getElementById('toggleZeroK').checked = state.showZeroK;
+
+  drawGrid();
+
+  // Ensure the currently selected target reaction is always active
+  if (state.targetId) state.activeMap[state.targetId] = true;
+  let activeReactions = DB_REACTIONS.filter(r => state.activeMap[r.id]);
+  document.getElementById('activeCount').innerText = activeReactions.length;
+  placedLabelBoxes = [];
+  labelRequests = [];
+  calloutBoxes = [];
+  // Draw non-selected curves first at 50% transparency, then draw the selected curve last at 100% opacity
+  activeReactions.filter(r => r.id !== state.targetId).forEach(r => drawCurve(r));
+  let selectedCurve = activeReactions.find(r => r.id === state.targetId);
+  if (selectedCurve) drawCurve(selectedCurve);
+
+  // Operating temperature vertical isotherm
+  let curX = mapX(T);
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(curX, padTop);
+  ctx.lineTo(curX, padTop + graphH);
+  ctx.strokeStyle = 'rgba(15, 23, 42, 0.35)';
+  ctx.lineWidth = 1.2;
+  ctx.setLineDash([4, 4]);
+  ctx.stroke();
+  ctx.restore();
+
+  let targetGStd = evalGStd(targetRxn, T);
+  let targetG = evalG(targetRxn, T);
+  let carbonG = evalG(DB_REACTIONS.find(r => r.id === 'c_to_co'), T);
+  document.getElementById('targetDeltaGVal').innerHTML = targetG.toFixed(1).replace('-', '&minus;') + ' kJ';
+
+  // 1. Equil pO2
+  let log10_pO2 = (targetG * 1000) / (R * TK * Math.LN10);
+  let pO2HTML = fmtExpHTML(log10_pO2);
+  document.getElementById('po2Val').innerHTML = pO2HTML + ' atm';
+  document.getElementById('miniPO2').innerHTML = pO2HTML;
+
+  // 2. CO/CO2 Ratio (FactSage: -563.24 + 0.17029*T(K))
+  let dG_CO = CO_A + CO_B * TK;
+  let log10_coRatio = ((dG_CO - targetG) * 1000) / (2 * R * TK * Math.LN10);
+  let coRatio = Math.pow(10, Math.max(-30, Math.min(30, log10_coRatio)));
+  let coRatioHTML = (coRatio >= 0.01 && coRatio <= 100) ? coRatio.toFixed(2) : fmtExpHTML(log10_coRatio);
+  document.getElementById('coVal').innerHTML = coRatioHTML;
+  document.getElementById('miniCO').innerHTML = coRatioHTML;
+
+  // 3. H2/H2O Ratio (FactSage: -497.76 + 0.11364*T(K))
+  let dG_H2 = H2_A + H2_B * TK;
+  let log10_h2Ratio = ((dG_H2 - targetG) * 1000) / (2 * R * TK * Math.LN10);
+  let h2Ratio = Math.pow(10, Math.max(-30, Math.min(30, log10_h2Ratio)));
+  let h2RatioHTML = (h2Ratio >= 0.01 && h2Ratio <= 100) ? h2Ratio.toFixed(2) : fmtExpHTML(log10_h2Ratio);
+  document.getElementById('h2Val').innerHTML = h2RatioHTML;
+  document.getElementById('miniH2').innerHTML = h2RatioHTML;
+
+  // Richardson Nomogram Rays (O, C, H) -> Extending to their L-shaped (vertical right + horizontal bottom/top) scale spines!
+  if (state.showRays) {
+    let targetY = mapY(targetG);
+    let xZeroK = mapX(ZERO_K_C);
+    let rightX = padLeft + graphW;
+    let bottomY = padTop + graphH;
+    let colPO2 = rightX + NOMO.colPO2, rowPO2 = bottomY + NOMO.rowPO2;
+    let colCO  = rightX + NOMO.colCO,  rowCO  = bottomY + NOMO.rowCO;
+    let colH2  = rightX + NOMO.colH2,  rowH2  = bottomY + NOMO.rowH2;
+
+    let topHitXs = [];
+    function drawSightline(ptY, endX, endRowY, col, active, tagSegs, valSegs) {
+      if (!active) return;
+      let slope = (targetY - ptY) / (curX - xZeroK);
+      let yAtEndX = ptY + slope * (endX - xZeroK);
+      let drawX = endX, drawY = yAtEndX;
+      let hitMode = null; // 'vert' | 'bottom' | 'top'
+
+      if (yAtEndX >= padTop && yAtEndX <= endRowY) {
+        // Hits vertical right-hand nomogram spine
+        hitMode = 'vert';
+      } else if (yAtEndX > endRowY && Math.abs(slope) > 1e-9) {
+        // Hits horizontal bottom x-axis nomogram spine
+        let xAtRow = xZeroK + (endRowY - ptY) / slope;
+        if (xAtRow >= padLeft && xAtRow <= endX) {
+          drawX = xAtRow;
+          drawY = endRowY;
+          hitMode = 'bottom';
+        } else {
+          drawX = Math.max(padLeft, Math.min(endX, xAtRow));
+          drawY = ptY + slope * (drawX - xZeroK);
+        }
+      } else if (yAtEndX < padTop && Math.abs(slope) > 1e-9) {
+        // Hits top horizontal edge
+        let xAtTop = xZeroK + (padTop - ptY) / slope;
+        drawX = Math.max(padLeft, Math.min(endX, xAtTop));
+        drawY = padTop;
+        if (xAtTop >= padLeft && xAtTop <= endX) hitMode = 'top';
+      }
+
+      ctx.save();
+      ctx.strokeStyle = col;
+      ctx.globalAlpha = 0.65;
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(xZeroK, ptY);
+      ctx.lineTo(drawX, drawY);
+      ctx.stroke();
+
+      // Draw intersection marker on the nomogram scale spine (vertical or horizontal)
+      if (hitMode) {
+        ctx.globalAlpha = 1.0;
+        ctx.setLineDash([]);
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(drawX, drawY, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+
+        // When intersecting top horizontal edge, show a crisp value callout badge inside padTop
+        if (hitMode === 'top' && valSegs) {
+          let tooClose = topHitXs.some(prevX => Math.abs(prevX - drawX) < 78);
+          topHitXs.push(drawX);
+          let labelY = tooClose ? (padTop + 24) : (padTop + 12);
+          let cw = drawFormattedText(ctx, tagSegs.concat(valSegs), drawX - 4, labelY, 9.5, 'bold', 'right', col, 'rgba(255,255,255,0.92)');
+          calloutBoxes.push({ x1: drawX - 4 - cw, x2: drawX - 4, y1: labelY - 10, y2: labelY + 3 });
+        }
+      }
+      ctx.restore();
+    }
+
+    let pO2Segs = [{ t: '10' }, { sup: log10_pO2.toFixed(1).replace('-', '−') }];
+    let coSegs  = (coRatio >= 0.01 && coRatio <= 100) ? [{ t: coRatio.toFixed(2) }] : [{ t: '10' }, { sup: log10_coRatio.toFixed(1).replace('-', '−') }];
+    let h2Segs  = (h2Ratio >= 0.01 && h2Ratio <= 100) ? [{ t: h2Ratio.toFixed(2) }] : [{ t: '10' }, { sup: log10_h2Ratio.toFixed(1).replace('-', '−') }];
+
+    drawSightline(mapY(PIVOT_O_G), colPO2, rowPO2, '#dc2626', state.rayMode === 'all' || state.rayMode === 'po2', [{ it: 'p' }, { sub: 'O' }, { sub2: '2' }, { t: '=' }], pO2Segs);
+    drawSightline(mapY(PIVOT_C_G), colCO,  rowCO,  '#7c3aed', state.rayMode === 'all' || state.rayMode === 'gas', [{ t: 'CO/CO' }, { sub: '2' }, { t: '=' }], coSegs);
+    drawSightline(mapY(PIVOT_H_G), colH2,  rowH2,  '#0284c7', state.rayMode === 'all' || state.rayMode === 'gas', [{ t: 'H' }, { sub: '2' }, { t: '/H' }, { sub: '2' }, { t: 'O=' }], h2Segs);
+  }
+
+  // If activity-shifted, draw hollow reference dot on standard-state curve and vertical displacement arrow at T
+  let targetY = mapY(targetG);
+  let targetYStd = mapY(targetGStd);
+  if (hasActivityShift(targetRxn)) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(padLeft, padTop, graphW, graphH);
+    ctx.clip();
+    // Hollow dot on a=1 curve
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = targetRxn.color;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(curX, targetYStd, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Vertical arrow from a=1 to a!=1 at T
+    if (Math.abs(targetY - targetYStd) > 8) {
+      let dir = targetY < targetYStd ? -1 : 1;
+      ctx.strokeStyle = targetRxn.color;
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(curX, targetYStd + dir * 5);
+      ctx.lineTo(curX, targetY - dir * 6);
+      ctx.stroke();
+
+      ctx.fillStyle = targetRxn.color;
+      ctx.beginPath();
+      ctx.moveTo(curX, targetY - dir * 5);
+      ctx.lineTo(curX - 4, targetY - dir * 11);
+      ctx.lineTo(curX + 4, targetY - dir * 11);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Active Dot on Target Curve
+  if (targetY >= padTop && targetY <= padTop + graphH) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(curX, targetY, 5.5, 0, Math.PI * 2);
+    ctx.fillStyle = targetRxn.color;
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  placeLabels();
+  updateRxnCheckboxes();
+
+  // Dynamic Status Box
+  let statusBox = document.getElementById('statusBox');
+  if (carbonG < targetG) {
+    statusBox.innerHTML = `<strong>At ${T} °C (${Math.round(TK)} K):</strong> Carbon line (${carbonG.toFixed(0).replace('-', '&minus;')} kJ) is <strong>BELOW</strong> ${formatEqHTML(targetRxn.equation)} (${targetG.toFixed(0).replace('-', '&minus;')} kJ).<br><span style="color:#15803d; font-weight:700;">✓ Carbothermic Reduction Spontaneous:</span> Req. gas ratio <i>p</i><sub>CO</sub>/<i>p</i><sub>CO<sub>2</sub></sub> &ge; ${coRatioHTML}.`;
+    statusBox.style.borderLeftColor = '#22c55e';
+    statusBox.style.backgroundColor = '#f0fdf4';
+  } else {
+    statusBox.innerHTML = `<strong>At ${T} °C (${Math.round(TK)} K):</strong> Carbon line (${carbonG.toFixed(0).replace('-', '&minus;')} kJ) is <strong>ABOVE</strong> ${formatEqHTML(targetRxn.equation)} (${targetG.toFixed(0).replace('-', '&minus;')} kJ).<br><span style="color:#b91c1c; font-weight:700;">✗ Oxide Stable:</span> Raise temperature or increase gas ratio above <i>p</i><sub>CO</sub>/<i>p</i><sub>CO<sub>2</sub></sub> = ${coRatioHTML}.`;
+    statusBox.style.borderLeftColor = '#ef4444';
+    statusBox.style.backgroundColor = '#fef2f2';
+  }
+}
+
+function initUI() {
+  let targetSelect = document.getElementById('targetRxnSelect');
+  let miniSelect = document.getElementById('miniTargetSelect');
+  targetSelect.innerHTML = '';
+  miniSelect.innerHTML = '';
+  DB_REACTIONS.forEach(r => {
+    let opt = document.createElement('option');
+    opt.value = r.id;
+    opt.text = formatEqUnicode(r.equation);
+    if (r.id === state.targetId) opt.selected = true;
+    targetSelect.appendChild(opt);
+
+    let opt2 = document.createElement('option');
+    opt2.value = r.id;
+    opt2.text = formatEqUnicode(r.equation);
+    if (r.id === state.targetId) opt2.selected = true;
+    miniSelect.appendChild(opt2);
+  });
+
+  // Compact grouped chip checklist: reducers | iron | base metals | refractory | light metals
+  const GROUPS = [['c_to_co', 'c_to_co2', 'co', 'h2'], ['fe', 'purple', 'feo_to_fe3o4'], ['cu2o', 'cuo', 'pbo', 'sno2', 'zno', 'nio', 'coo'],
+    ['sio2', 'sio', 'mno', 'cr2o3', 'tio2', 'v2o3', 'v2o5', 'nb2o5', 'ta2o5', 'moo2', 'moo3', 'wo2', 'wo3', 'zro2'], ['al2o3', 'mgo', 'cao']];
+  let list = document.getElementById('rxnList');
+  list.innerHTML = '';
+  GROUPS.forEach((g, gi) => g.forEach((id, k) => {
+    const r = DB_REACTIONS.find(x => x.id === id);
+    if (!r) return;
+    let item = document.createElement('label');
+    item.className = 'rxn-chip' + (gi > 0 && k === 0 ? ' grp-start' : '');
+    item.title = formatEqUnicode(r.equation);
+    item.innerHTML = `<input type="checkbox" data-id="${r.id}" ${state.activeMap[r.id] ? 'checked' : ''}><span class="rxn-color-bar" style="background:${r.color};"></span><span>${formatSpeciesHTML(shortLabelText(r))}</span>`;
+    item.querySelector('input').addEventListener('change', e => {
+      state.activeMap[r.id] = e.target.checked;
+      update();
+    });
+    item.addEventListener('mouseenter', () => { if (state.activeMap[r.id] && state.hoveredRxnId !== r.id) { state.hoveredRxnId = r.id; update(); } });
+    item.addEventListener('mouseleave', () => { if (state.hoveredRxnId === r.id) { state.hoveredRxnId = null; update(); } });
+    list.appendChild(item);
+  }));
+
+  document.getElementById('tempSlider').addEventListener('input', e => {
+    state.tempC = parseInt(e.target.value);
+    update();
+  });
+  document.getElementById('miniTempSlider').addEventListener('input', e => {
+    state.tempC = parseInt(e.target.value);
+    update();
+  });
+  targetSelect.addEventListener('change', e => {
+    state.targetId = e.target.value;
+    miniSelect.value = state.targetId;
+    update();
+  });
+  miniSelect.addEventListener('change', e => {
+    state.targetId = e.target.value;
+    targetSelect.value = state.targetId;
+    update();
+  });
+  document.getElementById('actCSlider').addEventListener('input', e => {
+    state.aC = parseFloat(e.target.value);
+    update();
+  });
+  document.getElementById('actMSlider').addEventListener('input', e => {
+    if (isCarbonTarget()) state.aC = parseFloat(e.target.value);
+    else state.aM = parseFloat(e.target.value);
+    update();
+  });
+  document.getElementById('actMOSlider').addEventListener('input', e => {
+    state.aMO = parseFloat(e.target.value);
+    update();
+  });
+  let miniActMSlider = document.getElementById('miniActMSlider');
+  if (miniActMSlider) {
+    miniActMSlider.addEventListener('input', e => {
+      if (isCarbonTarget()) state.aC = parseFloat(e.target.value);
+      else state.aM = parseFloat(e.target.value);
+      update();
+    });
+  }
+  let miniActMOSlider = document.getElementById('miniActMOSlider');
+  if (miniActMOSlider) {
+    miniActMOSlider.addEventListener('input', e => {
+      state.aMO = parseFloat(e.target.value);
+      update();
+    });
+  }
+  [document.getElementById('miniActReset'), document.getElementById('sidebarActReset')].forEach(btn => {
+    if (!btn) return;
+    btn.addEventListener('click', () => {
+      state.aM = 1.0;
+      state.aMO = 1.0;
+      state.aC = 1.0;
+      update();
+    });
+  });
+  document.getElementById('toggleRays').addEventListener('change', e => {
+    state.showRays = e.target.checked;
+    update();
+  });
+  document.getElementById('miniRays').addEventListener('change', e => {
+    state.showRays = e.target.checked;
+    update();
+  });
+  document.getElementById('togglePhases').addEventListener('change', e => {
+    state.showPhases = e.target.checked;
+    update();
+  });
+  document.getElementById('miniPhases').addEventListener('change', e => {
+    state.showPhases = e.target.checked;
+    update();
+  });
+  document.getElementById('toggleZeroK').addEventListener('change', e => {
+    state.showZeroK = e.target.checked;
+    update();
+  });
+
+  // Interactive Click & Hover on Canvas
+  const tooltip = document.getElementById('hoverTooltip');
+
+  canvas.addEventListener('mousemove', e => {
+    let rect = canvas.getBoundingClientRect();
+    let scaleX = logicalW / rect.width;
+    let scaleY = logicalH / rect.height;
+    let mx = (e.clientX - rect.left) * scaleX;
+    let my = (e.clientY - rect.top) * scaleY;
+
+    if (mx < padLeft || mx > padLeft + graphW || my < padTop || my > padTop + graphH) {
+      tooltip.style.display = 'none';
+      if (state.hoveredRxnId) { state.hoveredRxnId = null; update(); }
+      return;
+    }
+
+    let tCur = unmapX(mx);
+    let activeReactions = DB_REACTIONS.filter(r => state.activeMap[r.id]);
+
+    // 1. Check if near a phase transition marker
+    let foundPhase = null;
+    if (state.showPhases) {
+      for (let r of activeReactions) {
+        for (let ph of (r.phases || [])) {
+          let px = mapX(ph.tempC);
+          let py = mapY(evalG(r, ph.tempC));
+          if (Math.hypot(mx - px, my - py) < 8) {
+            foundPhase = { rxn: r, ph };
+            break;
+          }
+        }
+        if (foundPhase) break;
+      }
+    }
+
+    if (foundPhase) {
+      let kindLabel = foundPhase.ph.kind === 'melting' ? 'Melting Point (□ <i>T</i><sub>m</sub>)' :
+                      (foundPhase.ph.kind === 'boiling' ? 'Boiling Point (△ <i>T</i><sub>b</sub>)' : 'Allotropic Transition (○)');
+      let fromSub = formatSpeciesHTML(foundPhase.ph.from);
+      let toSub = formatSpeciesHTML(foundPhase.ph.to);
+      tooltip.innerHTML = `<div style="font-weight:700; color:#fde047;">${formatSpeciesHTML(foundPhase.ph.species)}: ${kindLabel}</div>` +
+                          `<div>Temp: <b>${foundPhase.ph.tempC.toFixed(1)} °C</b> (${(foundPhase.ph.tempC + 273.15).toFixed(0)} K)</div>` +
+                          `<div style="font-size:9.5px; color:#cbd5e1;">Phase change: ${fromSub} &rarr; ${toSub} on ${formatEqHTML(foundPhase.rxn.equation)}</div>`;
+      tooltip.style.display = 'block';
+      tooltip.style.left = Math.min(rect.width - 210, (e.clientX - rect.left) + 12) + 'px';
+      tooltip.style.top = Math.max(8, (e.clientY - rect.top) - 42) + 'px';
+      return;
+    }
+
+    // 2. Check if near a reaction curve
+    let closestRxn = null;
+    let minDist = 10;
+    for (let r of activeReactions) {
+      let cy = mapY(evalG(r, tCur));
+      let dist = Math.abs(my - cy);
+      if (dist < minDist) {
+        minDist = dist;
+        closestRxn = r;
+      }
+    }
+
+    if (closestRxn) {
+      let gVal = evalG(closestRxn, tCur);
+      tooltip.innerHTML = `<div style="font-weight:700; color:#93c5fd;">${formatEqHTML(closestRxn.equation)}</div>` +
+                          `<div>At <b>${Math.round(tCur)} °C</b>: &Delta;<i>G</i> = <b>${gVal.toFixed(1).replace('-', '&minus;')} kJ/mol O<sub>2</sub></b></div>` +
+                          `<div style="font-size:9px; color:#cbd5e1;">Click to set as active target &amp; temperature</div>`;
+      tooltip.style.display = 'block';
+      tooltip.style.left = Math.min(rect.width - 210, (e.clientX - rect.left) + 12) + 'px';
+      tooltip.style.top = Math.max(8, (e.clientY - rect.top) - 42) + 'px';
+      if (state.hoveredRxnId !== closestRxn.id) {
+        state.hoveredRxnId = closestRxn.id;
+        update();
+      }
+    } else {
+      tooltip.style.display = 'none';
+      if (state.hoveredRxnId) {
+        state.hoveredRxnId = null;
+        update();
+      }
+    }
+  });
+
+  canvas.addEventListener('mouseleave', () => {
+    tooltip.style.display = 'none';
+    if (state.hoveredRxnId) {
+      state.hoveredRxnId = null;
+      update();
+    }
+  });
+
+  canvas.addEventListener('click', e => {
+    let rect = canvas.getBoundingClientRect();
+    let scaleX = logicalW / rect.width;
+    let clickX = (e.clientX - rect.left) * scaleX;
+    let tClicked = unmapX(clickX);
+    if (tClicked >= minT && tClicked <= maxT) {
+      state.tempC = Math.round(tClicked / 10) * 10;
+      if (state.hoveredRxnId) {
+        state.targetId = state.hoveredRxnId;
+        document.getElementById('targetRxnSelect').value = state.targetId;
+        document.getElementById('miniTargetSelect').value = state.targetId;
+      }
+      update();
+    }
+  });
+}
+
+function updateRxnCheckboxes() {
+  document.querySelectorAll('#rxnList input[type=checkbox]').forEach(cb => {
+    let rid = cb.getAttribute('data-id');
+    cb.checked = !!state.activeMap[rid];
+    const chip = cb.closest('.rxn-chip');
+    if (chip) { chip.classList.toggle('off', !cb.checked); chip.classList.toggle('target', rid === state.targetId); }
+  });
+}
+
+// Startup
+applyPreset(state.preset);
+initUI();
+update();
+if (window.ResizeObserver) {
+  new ResizeObserver(() => {
+    if (syncCanvasAspect()) update();
+  }).observe(canvas);
+}
+</script>
+<script src="gpu_accel.js?v=4"></script>
+</body>
+</html>
